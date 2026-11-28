@@ -32,9 +32,9 @@ let section = src.slice(start, end)
 
 // The section references PRICES_PROVIDER which is defined inside — all
 // self-contained. estimateCost is a function declaration → export via appendix.
-const exportsShim = section + '\nreturn { estimateCost, PRICES, PRICES_PROVIDER, PRICES_OPENROUTER, EU_FACTOR, regionFactor, setTestRegion: (r) => { _region = r }, applyUserOverrides, setTestUserOverrides: (m, p) => { _userPrices = m || {}; _userProviderPrices = p || {} } }\n'
+const exportsShim = section + '\nreturn { estimateCost, PRICES, PRICES_PROVIDER, PRICES_OPENROUTER, PRICES_OPENCODE_GO, EU_FACTOR, regionFactor, setTestRegion: (r) => { _region = r }, applyUserOverrides, setTestUserOverrides: (m, p) => { _userPrices = m || {}; _userProviderPrices = p || {} } }\n'
 const factory = new Function(exportsShim)
-const { estimateCost, PRICES, PRICES_OPENROUTER, EU_FACTOR, regionFactor, setTestRegion, applyUserOverrides, setTestUserOverrides } = factory()
+const { estimateCost, PRICES, PRICES_OPENROUTER, PRICES_OPENCODE_GO, EU_FACTOR, regionFactor, setTestRegion, applyUserOverrides, setTestUserOverrides } = factory()
 
 // ── provider override beats model-only ─────────────────────────────
 
@@ -96,6 +96,58 @@ test('custom:mistral does not match a mistral provider table', () => {
 test('unknown provider falls back to model-only', () => {
   const c = estimateCost({ model: 'mistral-small-latest', billing_provider: 'some-unknown-relay', input: 1_000_000, cache_read: 0, output: 0 })
   assert.equal(c, 0.15)
+})
+
+// ── OpenCode Console / Go catalog (v1.1.4) ──────────────────────────
+
+test('opencode-go provider prices GLM 5.3 at the Console listing', () => {
+  // billing_provider 'opencode-go' (exact state.db match) → Console LIST
+  // price 28.11.2026: $1.40/M input (active 60% launch sale: $0.56 —
+  // entered at list per Andi's conservative call, sale documented).
+  const c = estimateCost({
+    model: 'glm-5.3', billing_provider: 'opencode-go',
+    input: 1_000_000, cache_read: 0, output: 0,
+  })
+  assert.equal(c, 1.4)
+})
+
+test('glm-5.3 provider-less rows price via the model-only OpenCode alias', () => {
+  // Legacy rows carry billing_provider 'custom' (older provider entry,
+  // base_url opencode.ai/inference/go) — no prefix matching, so they fall
+  // through to PRICES['glm-5.3'], which holds the same OpenCode LIST price
+  // because the dotted ID is only served by OpenCode (Z.ai/Mistral serve
+  // hyphenated IDs).
+  const a = estimateCost({ model: 'glm-5.3', billing_provider: 'custom', input: 1_000_000, cache_read: 0, output: 0 })
+  const b = estimateCost({ model: 'glm-5.3', input: 1_000_000, cache_read: 0, output: 0 })
+  assert.equal(a, 1.4)
+  assert.equal(b, 1.4)
+})
+
+test('opencode-go cache-read priced at the Console cache rate', () => {
+  const c = estimateCost({ model: 'glm-5.3', billing_provider: 'opencode-go', input: 0, cache_read: 1_000_000, output: 0 })
+  assert.equal(c, 0.26)
+})
+
+test('opencode-go unknown model stays null (never fabricate)', () => {
+  // Free-tier models are not on the paid models page → no price → '—'.
+  const c = estimateCost({ model: 'deepseek-v4.1-flash-free', billing_provider: 'opencode-go', input: 1_000_000, cache_read: 0, output: 0 })
+  assert.equal(c, null)
+})
+
+test('PRICES_OPENCODE_GO carries the full 29-model catalog', () => {
+  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 29)
+  // spot checks against the Console listing (28.11.2026)
+  assert.deepEqual(PRICES_OPENCODE_GO['claude-opus-5-5'], { input: 4, cached: 0.20, output: 20 })
+  assert.deepEqual(PRICES_OPENCODE_GO['gpt-5.5-pro'], { input: 30, cached: 30, output: 180 })
+  assert.deepEqual(PRICES_OPENCODE_GO['kimi-k3'], { input: 3, cached: 0.30, output: 15 })
+  assert.deepEqual(PRICES_OPENCODE_GO['mistral-large-4'], { input: 0.68, cached: 0.07, output: 2.09 })
+})
+
+test('glm-5.3-flash model-only alias matches the provider table', () => {
+  const viaProvider = estimateCost({ model: 'glm-5.3-flash', billing_provider: 'opencode-go', input: 1_000_000, cache_read: 0, output: 0 })
+  const modelOnly = estimateCost({ model: 'glm-5.3-flash', input: 1_000_000, cache_read: 0, output: 0 })
+  assert.equal(viaProvider, 0.15)
+  assert.equal(modelOnly, 0.15)
 })
 
 // ── EU region factor (v5.1.0) ──────────────────────────────────────

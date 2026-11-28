@@ -1,7 +1,7 @@
 /**
  * Token Stats — statusbar chip + pane showing per-session token usage.
  *
- * @version v1.1.3
+ * @version v1.1.4
  *
  * Chip: compact live readout of the focused session. Every metric (tokens,
  * cache, context, cost, calls) is toggleable via a click menu on the chip;
@@ -202,6 +202,13 @@ const PRICES = {
   'zai-glm-5-3-flash': { input: 0.15, cached: 0.03, output: 0.50 },  // Z.ai GLM 5.3 Flash, official listing 24.10.2026
   'deepseek-v4-1-flash-1017': { input: 0.30, cached: 0.007, output: 1.20 },  // DeepSeek V4.1 Flash 1017, official listing 28.10.2026 (Public Preview, regular list price — no sale)
   'glm-5-2': { input: 1.40, cached: 0.14, output: 4.40 },
+  // OpenCode Console model IDs (dotted style — Z.ai/La Plateforme serve the
+  // hyphenated aliases above, so these IDs arrive ONLY from OpenCode traffic;
+  // same prices as PRICES_OPENCODE_GO below, kept here so provider-less rows
+  // (billing_provider empty/custom) still price. List prices — GLM 5.3 has
+  // an active 60% launch sale ($0.56/$0.104/$1.76), see PRICES_OPENCODE_GO.)
+  'glm-5.3': { input: 1.40, cached: 0.26, output: 4.40 },       // OpenCode Console list price 28.11.2026
+  'glm-5.3-flash': { input: 0.15, cached: 0.03, output: 0.50 },  // OpenCode Console listing 28.11.2026
   // Nous Inference API (inference-api.nousresearch.com) serves OpenRouter-style
   // model IDs. Andi decision 2026-09-30: price with MISTRAL's own list prices,
   // not OpenRouter's. Where Mistral hosts the same model, use its La Plateforme
@@ -248,6 +255,7 @@ const PRICES = {
 const PRICES_PROVIDER = {
   openrouter: null, // filled below with the generated OpenRouter catalog table
   nous: null,       // same source, separately maintained: Nous may deviate
+  'opencode-go': null, // OpenCode Go subscription — Console list prices, table below
 }
 
 // ── OpenRouter catalog prices (source: openrouter.ai/api/v1/models,
@@ -724,6 +732,56 @@ PRICES_PROVIDER.openrouter = PRICES_OPENROUTER
 // Override individual entries in a separate PRICES_NOUS table when Nous'
 // own pricing deviates.
 PRICES_PROVIDER.nous = PRICES_OPENROUTER
+
+// ── OpenCode Console / Go catalog (source: opencode.ai/console/models,
+//    model IDs from opencode.ai/docs/console/models, both verified
+//    2026-11-28) — USD per 1M tokens; cached = cache read. Console also
+//    lists a separate cache-write price for some models; the usage pipeline
+//    bills cache writes as fresh input, so that column is not modelled.
+//    The Go subscription itself bills flat monthly — the Console per-token
+//    list prices serve as the cost reference, the same way a bundled plan
+//    is priced at list. GLM 5.3 + DeepSeek V4.1 Flash carry an ACTIVE 60%
+//    launch discount on the models page — entered at LIST prices (Andi
+//    decision 2026-11-28: conservative, the sale is temporary); the
+//    discounted rates are documented on the entries and can be layered
+//    per-user via prices.json overrides if ever wanted.
+//    29 catalog models; free-tier / image / audio / embedding models are
+//    not token-priced on the models page and stay unpriced ('—'). Provider
+//    key 'opencode-go' matches billing_provider from state.db exactly
+//    (no prefix matching — provider-less rows fall through to the model-only
+//    glm-5.3 aliases in PRICES).
+const PRICES_OPENCODE_GO = {
+  'claude-fable-5-1': { input: 10, cached: 0.25, output: 50 },
+  'claude-haiku-5-5': { input: 0.10, cached: 0.01, output: 0.50 },
+  'claude-opus-5-5': { input: 4, cached: 0.20, output: 20 },
+  'claude-sonnet-5-5': { input: 2, cached: 0.20, output: 10 },
+  'deepseek-v4-pro': { input: 1.74, cached: 0.145, output: 3.48 },
+  'deepseek-v4.1-flash': { input: 0.30, cached: 0.006, output: 1.20 },  // list price; active 60% launch sale: $0.12/$0.0024/$0.48
+  'gemini-3.5-flash-lite': { input: 0.30, cached: 0.03, output: 2.50 },
+  'gemini-3.8-flash': { input: 1.50, cached: 0.15, output: 7.50 },
+  'gemini-4-argon': { input: 2, cached: 0.10, output: 10 },
+  'glm-5.3': { input: 1.40, cached: 0.26, output: 4.40 },  // list price; active 60% launch sale: $0.56/$0.104/$1.76
+  'glm-5.3-flash': { input: 0.15, cached: 0.03, output: 0.50 },
+  'grok-4.7': { input: 2, cached: 0.50, output: 6 },
+  'grok-build-0.1': { input: 1, cached: 0.20, output: 2 },
+  'gpt-5.3-codex': { input: 1.75, cached: 0.175, output: 14 },
+  'gpt-5.3-codex-spark': { input: 1.75, cached: 0.175, output: 14 },
+  'gpt-5.4-mini': { input: 0.75, cached: 0.075, output: 4.50 },
+  'gpt-5.4-nano': { input: 0.20, cached: 0.02, output: 1.25 },
+  'gpt-5.5': { input: 5, cached: 0.50, output: 30 },
+  'gpt-5.5-pro': { input: 30, cached: 30, output: 180 },
+  'gpt-5.6-terra': { input: 2, cached: 0.20, output: 12 },
+  'gpt-6-astra': { input: 10, cached: 1, output: 50 },
+  'gpt-6-luna': { input: 0.10, cached: 0.01, output: 0.50 },
+  'gpt-6.1-sol': { input: 2, cached: 0.10, output: 10 },
+  'kimi-k2.7-code': { input: 0.95, cached: 0.19, output: 4 },
+  'kimi-k3': { input: 3, cached: 0.30, output: 15 },
+  'minimax-m3': { input: 0.30, cached: 0.06, output: 1.20 },
+  'mistral-large-4': { input: 0.68, cached: 0.07, output: 2.09 },  // OpenCode listing sits below Mistral GA $0.70/$0.07/$2.10
+  'muse-wonder-1.0': { input: 4, cached: 0.20, output: 20 },
+  'qwen3.8-flash': { input: 0.15, cached: 0.016, output: 0.47 },
+}
+PRICES_PROVIDER['opencode-go'] = PRICES_OPENCODE_GO
 
 // USD → EUR conversion factor (Mistral La Plateforme lists GLM 5.2 at
 // $1.40 / €1.19 → 0.85). Update when the official EUR listing shifts.
@@ -1815,7 +1873,7 @@ function TokenChip() {
       jsxs('button', {
         type: 'button',
         className: 'inline-flex h-full items-center gap-1.5 px-1.5 text-[0.6875rem] text-(--ui-text-tertiary) tabular-nums cursor-pointer hover:text-(--ui-text-secondary)',
-        title: `Token Stats Ledger v1.1.3 · Click: configure display · drag header edges to resize pane columns${isPersisted ? ' · 📚 Known-Ledger values (monotonic)' : ''}\n\nInput: ${fmtFull(input)} · Cached: ${fmtFull(cached)}${hitPct != null ? ` (${hitPct}%)` : ''} · Output: ${fmtFull(out)} · Total: ${fmtFull(total)}`
+        title: `Token Stats Ledger v1.1.4 · Click: configure display · drag header edges to resize pane columns${isPersisted ? ' · 📚 Known-Ledger values (monotonic)' : ''}\n\nInput: ${fmtFull(input)} · Cached: ${fmtFull(cached)}${hitPct != null ? ` (${hitPct}%)` : ''} · Output: ${fmtFull(out)} · Total: ${fmtFull(total)}`
           + (ctxPct != null && ctxMax > 0 ? `\nContext: ${fmtFull(ctxUsed)} / ${fmtFull(ctxMax)} tokens (${ctxPct}%)` : '')
           + (cost != null ? `\nCost: ${fmtCost(cost)}` : '')
           + (calls > 0 ? `\nAPI calls: ${fmtFull(calls)}` : ''),

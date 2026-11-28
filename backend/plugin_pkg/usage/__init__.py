@@ -144,7 +144,8 @@ def _load_prices() -> dict:
     model = _js_prices(src, "PRICES")
     providers = {}
     for name, const in (("openrouter", "PRICES_OPENROUTER"),
-                        ("nous", "PRICES_NOUS")):
+                        ("nous", "PRICES_NOUS"),
+                        ("opencode-go", "PRICES_OPENCODE_GO")):
         sub = _js_prices(src, const)
         if sub:
             providers[name] = sub

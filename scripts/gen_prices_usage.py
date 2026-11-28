@@ -69,6 +69,7 @@ def build() -> dict:
     model = block(src, "PRICES")
     openrouter = block(src, "PRICES_OPENROUTER")
     nous = block(src, "PRICES_NOUS")
+    opencode_go = block(src, "PRICES_OPENCODE_GO")
 
     # The client aliases PRICES_PROVIDER.nous = PRICES_OPENROUTER when no
     # dedicated Nous table exists (plugin.js comment: same source, separately
@@ -85,7 +86,8 @@ def build() -> dict:
                     "do not edit by hand.",
         "eur_rate": eur_rate(src),
         "model": model,
-        "provider": {"openrouter": openrouter, "nous": nous},
+        "provider": {"openrouter": openrouter, "nous": nous,
+                     "opencode-go": opencode_go},
     }
 
 
@@ -112,7 +114,8 @@ def main() -> int:
         fh.write("\n")
     print(f"wrote {OUT}: {len(data['model'])} models, "
           f"{len(data['provider']['openrouter'])} openrouter, "
-          f"{len(data['provider']['nous'])} nous")
+          f"{len(data['provider']['nous'])} nous, "
+          f"{len(data['provider'].get('opencode-go') or {})} opencode-go")
     return 0
 
 

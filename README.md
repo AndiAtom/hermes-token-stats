@@ -293,13 +293,19 @@ last activity nor last poll.
 
 **Prices** ship as `prices.json` next to the plugin, **generated from
 `plugin.js`** by `scripts/gen_prices_usage.py` — the same `PRICES` /
-`PRICES_OPENROUTER` tables the chip and pane use, so there is no second
-copy to drift. Regenerate after changing a price (`python3
-scripts/gen_prices_usage.py`); a test fails if the two disagree.
+`PRICES_OPENROUTER` / `PRICES_OPENCODE_GO` tables the chip and pane use, so
+there is no second copy to drift. Regenerate after changing a price
+(`python3 scripts/gen_prices_usage.py`); a test fails if the two disagree.
 Resolution order matches the clients (`PRICES_PROVIDER[provider][model]` →
 `PRICES[model]` → `—`), and Nous is aliased to the OpenRouter catalog the
 way `plugin.js` does. Unpriced models print `—` and are excluded from the
 total (`≈` prefix) rather than contributing a fabricated number.
+Since `v1.1.4` the OpenCode Console / Go catalog prices through
+`PRICES_PROVIDER['opencode-go']` (29 models, listing of 2026-11-28, entered
+at list prices — GLM 5.3 and DeepSeek V4.1 Flash currently run a 60% launch
+sale, the discounted rates live in the table comments); the dotted OpenCode
+IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases too, so legacy
+provider-less rows price identically.
 
 Costs are **USD list price with the EUR mirror in parentheses** —
 `$0.50 (€0.43)` — using the same `EUR_RATE` list-price constant the desktop
@@ -427,13 +433,15 @@ on WHERE a model ran, not only on its name:
 
 The `billing_provider` comes from the ledger backend (`model_usage` rows carry
 their grain's provider; session rows carry state.db's). Provider keys match
-**exactly** (`openrouter`, `nous`) — `custom:mistral` deliberately falls through
-to the model-only path, because a custom provider relay can bill differently.
+**exactly** (`openrouter`, `nous`, `opencode-go`) — `custom:mistral` deliberately
+falls through to the model-only path, because a custom provider relay can bill
+differently.
 
 | Table | Source | Scope |
 |---|---|---|
-| `PRICES` | <https://docs.mistral.ai/inference/pricing> (verified 2026-10-28) | Mistral-hosted models + fixed aliases, 45 entries |
+| `PRICES` | <https://docs.mistral.ai/inference/pricing> (verified 2026-10-28) | Mistral-hosted models + fixed aliases + OpenCode dotted-ID aliases, 49 entries |
 | `PRICES_OPENROUTER` | `openrouter.ai/api/v1/models` (generated 2026-10-04) | 459 curated models — text-in/text-out, priced or free, not expired; OR routing models excluded (no own price) |
+| `PRICES_OPENCODE_GO` | <https://opencode.ai/console/models> (verified 2026-11-28) | 29 OpenCode Console / Go catalog models at LIST prices; GLM 5.3 + DeepSeek V4.1 Flash carry an active 60% launch sale (discounted rates documented in the table comments, user-override-able) |
 | `PRICES_PROVIDER.nous` | OpenRouter catalog (Nous publishes no machine-readable list) | same table, separately overridable when Nous' own pricing deviates |
 
 **Regeneration** — when OpenRouter prices shift, regenerate the catalog table
@@ -449,10 +457,11 @@ Full coverage of all token-billed models on La Plateforme, cross-checked
 against the live `/v1/models` API:
 
 > **Your provider is missing?** The catalog tables currently cover Mistral,
-> OpenRouter and Nous (via the OpenRouter catalog). If you run models through
-> another provider and want correct cost estimates, **open an issue** — use the
-> *Provider pricing request* template. Provider tables are small, exact-match
-> additions are welcome (source must be the provider's own price list).
+> OpenRouter, Nous (via the OpenRouter catalog) and OpenCode Console / Go. If
+> you run models through another provider and want correct cost estimates,
+> **open an issue** — use the *Provider pricing request* template. Provider
+> tables are small, exact-match additions are welcome (source must be the
+> provider's own price list).
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
