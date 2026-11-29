@@ -2,7 +2,7 @@
  * Token Stats — Hermes Web-Dashboard plugin entry (companion to the
  * desktop plugin.js in AndiAtom/hermes-token-stats).
  *
- * @version v1.1.4
+ * @version v1.1.5
  *
  * Port of the desktop pane design to the web dashboard plugin SDK
  * (window.__HERMES_PLUGIN_SDK__ + window.__HERMES_PLUGINS__.register).
@@ -49,7 +49,7 @@
   const fetchJSON = SDK.fetchJSON
   const h = React.createElement
   const ID = 'token-stats'
-  const VERSION = 'v1.1.4'
+  const VERSION = 'v1.1.5'
 
   // ── Injected stylesheet (namespaced .ts-* classes) ─────────────────
   // Built on theme vars so the active dashboard theme flows through:
@@ -768,7 +768,7 @@
     'deepseek-v4.1-flash': { input: 0.30, cached: 0.006, output: 1.20 },  // list price; active 60% launch sale: $0.12/$0.0024/$0.48
     'gemini-3.5-flash-lite': { input: 0.30, cached: 0.03, output: 2.50 },
     'gemini-3.8-flash': { input: 1.50, cached: 0.15, output: 7.50 },
-    'gemini-4-argon': { input: 2, cached: 0.10, output: 10 },
+    'gemini-4-argon': { input: 4, cached: 0.20, output: 20 },  // API list 29.11.2026: planned 2x multiplier (from 2026-12-01) pre-rolled into base; console lags at $2/$10
     'glm-5.3': { input: 1.40, cached: 0.26, output: 4.40 },  // list price; active 60% launch sale: $0.56/$0.104/$1.76
     'glm-5.3-flash': { input: 0.15, cached: 0.03, output: 0.50 },
     'grok-4.7': { input: 2, cached: 0.50, output: 6 },

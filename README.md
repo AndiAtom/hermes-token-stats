@@ -305,7 +305,12 @@ Since `v1.1.4` the OpenCode Console / Go catalog prices through
 at list prices — GLM 5.3 and DeepSeek V4.1 Flash currently run a 60% launch
 sale, the discounted rates live in the table comments); the dotted OpenCode
 IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases too, so legacy
-provider-less rows price identically.
+provider-less rows price identically. Re-priced in `v1.1.5`:
+`gemini-4-argon` → $4/$20/$0.20 — OpenCode pre-rolled the planned ×2
+multiplier (effective 2026-12-01) into the base prices on 2026-11-29;
+the Console listing lags behind at $2/$10. DeepSeek V4 Pro / V4.1 Flash
+API bases carry weekday off-peak pricing with ×2 peak multipliers,
+netting out to the list prices already in the table.
 
 Costs are **USD list price with the EUR mirror in parentheses** —
 `$0.50 (€0.43)` — using the same `EUR_RATE` list-price constant the desktop
