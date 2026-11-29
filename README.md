@@ -277,7 +277,8 @@ Token Stats — all time (profile: default)
   ledger heartbeat: 3m ago
 ```
 
-`/tokenstats` is a **native Hermes plugin** (`backend/plugin_pkg/usage/`), not a
+`/tokenstats` is a **native Hermes plugin** (`backend/plugin_pkg/tokenstats/`
+— plugin id `tokenstats`, named `usage` until v1.1.6), not a
 desktop plugin: it opens `ledger.db` read-only and formats text, so it
 works in the CLI where there is no React host. It needs the ledger daemon
 running (installed by `install.sh`) — without it the command says so and
@@ -315,10 +316,15 @@ on default EUR display will see a number that differs by the region factor.
 If the price table cannot be found at all, cost shows `—` instead of a
 guess.
 
-Install:
+Installed and enabled automatically by the full-stack installer
+(*Install* → Full stack): it deploys `~/.hermes/plugins/tokenstats/` and
+adds the `tokenstats` entry to `plugins.enabled` — existing installs from
+v1.1.5 and earlier are migrated in place (config entry swapped, legacy
+`usage/` dir removed). The plugin id is `tokenstats`; only if you disabled
+it manually:
 
 ```bash
-hermes plugins enable usage
+hermes plugins enable tokenstats
 ```
 
 ## Hermes WebApp pane (early support)
@@ -499,7 +505,7 @@ directly from the prompt:
 /tokenstats profile trading read another ledger profile
 ```
 
-It ships as a **native Hermes plugin** (`backend/plugin_pkg/usage/`) that
+It ships as a **native Hermes plugin** (`backend/plugin_pkg/tokenstats/`) that
 reads `ledger.db` directly in `mode=ro` — no gateway route, no desktop
 app, and the same source the chip and pane read, so the numbers agree.
 Unpriced models render `—` and are excluded from the total (marked `≈`)
@@ -514,7 +520,7 @@ like the CLI, instead of pricing the whole session at the primary
 model's rate (aux rows on cheaper models no longer inflate the number);
 the pane's model list and tooltips carry the same `model@provider`
 labels. See
-[*CLI: the `/tokenstats` command*](#cli-the-usage-command).
+[*CLI: the `/tokenstats` command*](#cli-the-tokenstats-command).
 
 Shipped as [PR #1](https://github.com/AndiAtom/hermes-token-stats/pull/1)
 by **[@Thorballer](https://github.com/Thorballer)** — the command plugin,

@@ -309,28 +309,31 @@ fi
 [ -f "$HERMES_HOME/plugins/token-stats/dashboard/web-entry.js" ] \
   || die "web-entry.js missing in the deployed package (outdated repo clone? git pull)"
 
-# /tokenstats — native CLI plugin (directory id stays "usage"). Its own plugin ID: it needs no gateway route
-# (reads ledger.db directly in mode=ro) and must not inherit the desktop
-# plugin's namespace lock.
-mkdir -p "$HERMES_HOME/plugins/usage"
-cp -r "$HERE/plugin_pkg/usage/." "$HERMES_HOME/plugins/usage/"
-if diff -r --exclude=__pycache__ "$HERE/plugin_pkg/usage" "$HERMES_HOME/plugins/usage" >/dev/null; then
-  say "native plugin → $HERMES_HOME/plugins/usage/ (/tokenstats command)"
+# /tokenstats — native CLI plugin. Own plugin id "tokenstats" (matching the
+# command): it needs no gateway route (reads ledger.db directly in mode=ro)
+# and must not inherit the desktop plugin's namespace lock.
+# v1.1.6: id renamed from "usage" — the command has been /tokenstats since
+# v1.1.1, the id finally matches it. Existing installs are migrated in the
+# config step below (entry swapped, legacy dir removed after it).
+mkdir -p "$HERMES_HOME/plugins/tokenstats"
+cp -r "$HERE/plugin_pkg/tokenstats/." "$HERMES_HOME/plugins/tokenstats/"
+if diff -r --exclude=__pycache__ "$HERE/plugin_pkg/tokenstats" "$HERMES_HOME/plugins/tokenstats" >/dev/null; then
+  say "native plugin → $HERMES_HOME/plugins/tokenstats/ (/tokenstats command)"
 else
-  die "usage plugin copy failed the diff check"
+  die "tokenstats plugin copy failed the diff check"
 fi
 # the plugin reads its price table from prices.json in that directory (generated
 # from plugin.js by scripts/gen_prices_usage.py). Without it every model shows
 # "—" for cost — exactly the pure-CLI case this plugin exists for — so a
 # missing table is fatal rather than a warning.
-[ -f "$HERMES_HOME/plugins/usage/prices.json" ] \
-  || die "prices.json missing from the deployed usage plugin (stale clone? run scripts/gen_prices_usage.py)"
+[ -f "$HERMES_HOME/plugins/tokenstats/prices.json" ] \
+  || die "prices.json missing from the deployed tokenstats plugin (stale clone? run scripts/gen_prices_usage.py)"
 # Warn when the shipped table has drifted from the desktop plugin it mirrors.
 if [ -f "$HERE/plugin.js" ] && [ -f "$HERE/scripts/gen_prices_usage.py" ]; then
   if "$PY" "$HERE/scripts/gen_prices_usage.py" --check >/dev/null 2>&1; then
-    pass "usage price table matches plugin.js"
+    pass "tokenstats price table matches plugin.js"
   else
-    warn "usage prices.json is out of date vs plugin.js — /tokenstats costs may differ from the pane. Regenerate: python3 scripts/gen_prices_usage.py"
+    warn "tokenstats prices.json is out of date vs plugin.js — /tokenstats costs may differ from the pane. Regenerate: python3 scripts/gen_prices_usage.py"
   fi
 fi
 
@@ -495,8 +498,53 @@ PYCHK
 if [ ! -f "$CONFIG.bak-token-stats" ]; then
   cp "$CONFIG" "$CONFIG.bak-token-stats"
 fi
-if grep -qE '^\s*-\s*["'"'"']?usage["'"'"']?\s*$' "$CONFIG"; then
-  say "plugins.enabled already contains usage"
+
+# ── v1.1.6 migration: swap the legacy entry "usage" → "tokenstats" ────
+# Runs BEFORE the insert gate, so a migrated install reads as "already
+# contains tokenstats" and the insert below stays a pure no-op. Preserves
+# the list the entry sits in — a deliberately disabled plugin stays
+# disabled. Handles both config styles (block items + flow lists) and only
+# touches the top-level plugins: block.
+"$PY" - "$CONFIG" <<'PYMIG'
+import re, sys
+
+path = sys.argv[1]
+raw = open(path, newline="").read()
+eol = "\r\n" if "\r\n" in raw else "\n"
+lines = raw.splitlines(keepends=True)
+in_plugins = False
+changed = 0
+for i, line in enumerate(lines):
+    s = line.rstrip("\r\n")
+    if not s.startswith((" ", "\t")):
+        in_plugins = (s.strip() == "plugins:")
+        continue
+    if not in_plugins:
+        continue
+    # Flow style: enabled: [a, b, usage, c] (same for a flow-style disabled:)
+    m = re.match(r"^(\s+)(\w+):\s*\[(.*)\]\s*$", s)
+    if m and m.group(2) in ("enabled", "disabled"):
+        items = [x.strip() for x in m.group(3).split(",") if x.strip()]
+        new = []
+        for x in items:
+            if x.strip("'\"") == "usage":
+                x = x.replace("usage", "tokenstats")
+                changed += 1
+            new.append(x)
+        lines[i] = f"{m.group(1)}{m.group(2)}: [{', '.join(new)}]" + eol
+        continue
+    # Block style list item: - usage (quote-tolerant, matching the gate below)
+    m = re.match(r"^(\s*-\s+)[\"']?usage[\"']?\s*$", s)
+    if m:
+        lines[i] = m.group(1) + "tokenstats" + eol
+        changed += 1
+if changed:
+    open(path, "w", newline="").writelines(lines)
+    print(f"[ok] migrated plugins entry: usage → tokenstats ({changed} entr{'y' if changed == 1 else 'ies'})")
+PYMIG
+
+if grep -qE '^\s*-\s*["'"'"']?tokenstats["'"'"']?\s*$' "$CONFIG"; then
+  say "plugins.enabled already contains tokenstats"
 else
   if plugins_flow_enabled; then
     # Flow style (`enabled: [a, b]`) has no `- item` lines to append after.
@@ -524,23 +572,23 @@ for i, line in enumerate(lines):
         continue
     indent, body = m.group(1), m.group(2)
     items = [x.strip().strip("'\"") for x in body.split(",") if x.strip()]
-    if "usage" in items:
+    if "tokenstats" in items:
         sys.exit(0)
-    items.append("usage")
+    items.append("tokenstats")
     lines[i] = f"{indent}enabled: [{', '.join(items)}]" + eol
     open(path, "w", newline="").writelines(lines)
-    print("[ok] plugins.enabled += usage (flow style)")
+    print("[ok] plugins.enabled += tokenstats (flow style)")
     sys.exit(0)
 
 sys.exit("no flow-style enabled: list under plugins:")
 PYEOF3
     if [ "$?" = "0" ]; then
       if [ "${RUAMEL_OK:-0}" = "1" ]; then
-        "$PY" -c "from ruamel.yaml import YAML; d = YAML().load(open('$CONFIG')); assert 'usage' in d['plugins']['enabled'], 'usage entry missing'; print('[ok] config.yaml parses, usage enabled')" \
-          || die "config.yaml edit failed validation for usage — restore from $CONFIG.bak-token-stats (if present)"
+        "$PY" -c "from ruamel.yaml import YAML; d = YAML().load(open('$CONFIG')); assert 'tokenstats' in d['plugins']['enabled'], 'tokenstats entry missing'; print('[ok] config.yaml parses, tokenstats enabled')" \
+          || die "config.yaml edit failed validation for tokenstats — restore from $CONFIG.bak-token-stats (if present)"
       fi
     else
-      warn "could not add 'usage' to the flow-style plugins.enabled — add it by hand to enable /tokenstats"
+      warn "could not add 'tokenstats' to the flow-style plugins.enabled — add it by hand to enable /tokenstats"
     fi
   elif grep -qE '^\s*enabled:' "$CONFIG"; then
     "$PY" - "$CONFIG" <<'PYEOF2'
@@ -583,21 +631,40 @@ if last_item is None:
     sys.exit("no plugins.enabled list items found to append after")
 
 indent = re.match(r"^(\s+)-", lines[last_item - 1]).group(1)
-out.insert(last_item, indent + "- usage" + eol)
+out.insert(last_item, indent + "- tokenstats" + eol)
 
 open(path, "w", newline="").writelines(out)
-print("[ok] plugins.enabled += usage")
+print("[ok] plugins.enabled += tokenstats")
 PYEOF2
     if [ "$?" = "0" ]; then
       if [ "${RUAMEL_OK:-0}" = "1" ]; then
-        "$PY" -c "from ruamel.yaml import YAML; d = YAML().load(open('$CONFIG')); assert 'usage' in d['plugins']['enabled'], 'usage entry missing'; print('[ok] config.yaml parses, usage enabled')" \
-          || die "config.yaml edit failed validation for usage — restore from $CONFIG.bak-token-stats (if present)"
+        "$PY" -c "from ruamel.yaml import YAML; d = YAML().load(open('$CONFIG')); assert 'tokenstats' in d['plugins']['enabled'], 'tokenstats entry missing'; print('[ok] config.yaml parses, tokenstats enabled')" \
+          || die "config.yaml edit failed validation for tokenstats — restore from $CONFIG.bak-token-stats (if present)"
       fi
     else
-      warn "could not append 'usage' to plugins.enabled — add '    - usage' by hand to enable /tokenstats"
+      warn "could not append 'tokenstats' to plugins.enabled — add '    - tokenstats' by hand to enable /tokenstats"
     fi
   else
-    warn "no plugins.enabled section found — add '    - usage' under plugins: by hand to enable /tokenstats"
+    warn "no plugins.enabled section found — add '    - tokenstats' under plugins: by hand to enable /tokenstats"
+  fi
+fi
+
+# ── v1.1.6 migration: remove the legacy usage plugin dir ──────────────
+# Only after the config step: while the config still references "usage"
+# the old dir keeps that install degraded-but-working, so removal is
+# conditional on the entry being gone. The plugin's own name: marker
+# guards against touching a foreign dir that happens to be called usage.
+LEGACY_USAGE_DIR="$HERMES_HOME/plugins/usage"
+if [ -d "$LEGACY_USAGE_DIR" ]; then
+  if [ -f "$LEGACY_USAGE_DIR/plugin.yaml" ] && grep -q '^name: usage' "$LEGACY_USAGE_DIR/plugin.yaml"; then
+    if grep -qE '^\s*-\s*["'"'"']?usage["'"'"']?\s*$' "$CONFIG"; then
+      warn "legacy dir usage/ kept — the config still lists 'usage'; remove that entry by hand, then re-run to clean up"
+    else
+      rm -rf "$LEGACY_USAGE_DIR"
+      say "migrated: removed legacy plugin dir usage/ (the id is tokenstats now)"
+    fi
+  else
+    warn "found $LEGACY_USAGE_DIR without a 'name: usage' marker — not this plugin's legacy copy, leaving it alone"
   fi
 fi
 

@@ -12,7 +12,7 @@ CLI install has no desktop plugin). So: parse the JS literals here, at build /
 install time, and emit prices.json next to the plugin.
 
 Usage:
-    python3 scripts/gen_prices_usage.py            # writes into plugin_pkg/usage/
+    python3 scripts/gen_prices_usage.py            # writes into plugin_pkg/tokenstats/
     python3 scripts/gen_prices_usage.py --check    # exit 1 if out of date
 """
 from __future__ import annotations
@@ -25,7 +25,7 @@ import sys
 HERE = os.path.dirname(os.path.abspath(__file__))
 REPO = os.path.dirname(HERE)
 PLUGIN_JS = os.path.join(REPO, "plugin.js")
-OUT = os.path.join(REPO, "backend", "plugin_pkg", "usage", "prices.json")
+OUT = os.path.join(REPO, "backend", "plugin_pkg", "tokenstats", "prices.json")
 
 ROW = re.compile(
     r"'([^']+)'\s*:\s*\{\s*input:\s*(-?[\d.]+)\s*,\s*"

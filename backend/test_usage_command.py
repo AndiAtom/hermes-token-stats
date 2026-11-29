@@ -1,4 +1,4 @@
-"""Tests for the /tokenstats native plugin (backend/plugin_pkg/usage).
+"""Tests for the /tokenstats native plugin (backend/plugin_pkg/tokenstats).
 
 Builds a throwaway ledger DB, points LEDGER_BASE at it, and drives the
 command handler end to end. No network, no Hermes core imports.
@@ -15,7 +15,7 @@ import uuid
 import pytest
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-USAGE_PY = os.path.join(HERE, "plugin_pkg", "usage", "__init__.py")
+USAGE_PY = os.path.join(HERE, "plugin_pkg", "tokenstats", "__init__.py")
 SCHEMA = os.path.join(HERE, "ledger", "schema.sql")
 
 
@@ -335,7 +335,7 @@ def test_prices_work_from_shipped_json_without_plugin_js(tmp_path, monkeypatch):
     import shutil
     dest = tmp_path / "installed"
     dest.mkdir()
-    plugin_dir = os.path.join(HERE, "plugin_pkg", "usage")
+    plugin_dir = os.path.join(HERE, "plugin_pkg", "tokenstats")
     for name in ("__init__.py", "prices.json", "plugin.yaml"):
         shutil.copy(os.path.join(plugin_dir, name), dest / name)
 
@@ -363,7 +363,7 @@ def test_shipped_prices_json_matches_plugin_js(usage):
     js_path = os.path.join(here, "..", "plugin.js")
     if not os.path.exists(js_path):
         pytest.skip("plugin.js not present (installed layout)")
-    with open(os.path.join(here, "plugin_pkg", "usage", "prices.json")) as fh:
+    with open(os.path.join(here, "plugin_pkg", "tokenstats", "prices.json")) as fh:
         shipped = json.load(fh)
     with open(js_path, encoding="utf-8") as fh:
         src = fh.read()
@@ -519,7 +519,7 @@ def test_eur_rate_fallback_without_prices_json(monkeypatch):
     import importlib.util, shutil, uuid
     dest = tempfile.mkdtemp(prefix="usage_norate_")
     try:
-        plugin_dir = os.path.join(HERE, "plugin_pkg", "usage")
+        plugin_dir = os.path.join(HERE, "plugin_pkg", "tokenstats")
         # prices.json copied but rate stripped, plugin.js unreachable
         with open(os.path.join(plugin_dir, "prices.json")) as fh:
             data = json.load(fh)

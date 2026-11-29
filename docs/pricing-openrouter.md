@@ -6,7 +6,7 @@
   OpenRouter routing models are excluded (they carry no own price).
 - Generated from `openrouter.ai/api/v1/models` (generated 2026-10-04).
 - The catalog lives **in `plugin.js` only** (plus the generated
-  `backend/plugin_pkg/usage/prices.json`). There is deliberately **no
+  `backend/plugin_pkg/tokenstats/prices.json`). There is deliberately **no
   hand-maintained markdown copy** of 459 entries — a third static copy
   would drift; the drift-guard test fails when `plugin.js` and the
   generated `prices.json` disagree.
