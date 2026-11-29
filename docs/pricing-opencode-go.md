@@ -7,6 +7,48 @@
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
   too, so legacy provider-less rows price identically.
 
+## Full catalog (29 models — USD list price per 1M tokens)
+
+| Family | Model | Input | Cached | Output |
+|---|---|---|---|---|
+| Anthropic | Claude Fable 5.1 (`claude-fable-5-1`) | 10 | 0.25 | 50 |
+| | Claude Haiku 5.5 (`claude-haiku-5-5`) | 0.10 | 0.01 | 0.50 |
+| | Claude Opus 5.5 (`claude-opus-5-5`) | 4 | 0.20 | 20 |
+| | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | 2 | 0.20 | 10 |
+| DeepSeek | DeepSeek V4 Pro (`deepseek-v4-pro`) | 1.74 | 0.145 | 3.48 |
+| | DeepSeek V4.1 Flash (`deepseek-v4.1-flash`)¹ | 0.30 | 0.006 | 1.20 |
+| Google | Gemini 3.5 Flash Lite (`gemini-3.5-flash-lite`) | 0.30 | 0.03 | 2.50 |
+| | Gemini 3.8 Flash (`gemini-3.8-flash`) | 1.50 | 0.15 | 7.50 |
+| | Gemini 4 Argon (`gemini-4-argon`)² | 4 | 0.20 | 20 |
+| Z.ai | GLM 5.3 (`glm-5.3`)³ | 1.40 | 0.26 | 4.40 |
+| | GLM 5.3 Flash (`glm-5.3-flash`) | 0.15 | 0.03 | 0.50 |
+| xAI | Grok 4.7 (`grok-4.7`) | 2 | 0.50 | 6 |
+| | Grok Build 0.1 (`grok-build-0.1`) | 1 | 0.20 | 2 |
+| OpenAI | GPT-5.3 Codex (`gpt-5.3-codex`) | 1.75 | 0.175 | 14 |
+| | GPT-5.3 Codex Spark (`gpt-5.3-codex-spark`) | 1.75 | 0.175 | 14 |
+| | GPT-5.4 Mini (`gpt-5.4-mini`) | 0.75 | 0.075 | 4.50 |
+| | GPT-5.4 Nano (`gpt-5.4-nano`) | 0.20 | 0.02 | 1.25 |
+| | GPT-5.5 (`gpt-5.5`) | 5 | 0.50 | 30 |
+| | GPT-5.5 Pro (`gpt-5.5-pro`) | 30 | 30 | 180 |
+| | GPT-5.6 Terra (`gpt-5.6-terra`) | 2 | 0.20 | 12 |
+| | GPT-6 Astra (`gpt-6-astra`) | 10 | 1 | 50 |
+| | GPT-6 Luna (`gpt-6-luna`) | 0.10 | 0.01 | 0.50 |
+| | GPT-6.1 Sol (`gpt-6.1-sol`) | 2 | 0.10 | 10 |
+| Moonshot | Kimi K2.7 Code (`kimi-k2.7-code`) | 0.95 | 0.19 | 4 |
+| | Kimi K3 (`kimi-k3`) | 3 | 0.30 | 15 |
+| MiniMax | MiniMax M3 (`minimax-m3`) | 0.30 | 0.06 | 1.20 |
+| Mistral | Mistral Large 4 (`mistral-large-4`)⁴ | 0.68 | 0.07 | 2.09 |
+| Muse | Muse Wonder 1.0 (`muse-wonder-1.0`) | 4 | 0.20 | 20 |
+| Qwen (Alibaba) | Qwen 3.8 Flash (`qwen3.8-flash`) | 0.15 | 0.016 | 0.47 |
+
+¹ *List price — active 60% launch sale: $0.12/$0.0024/$0.48 (documented in
+the table comments, user-override-able). The API base carries weekday
+off-peak pricing with ×2 peak multipliers — see the off-peak note below.*
+² *Re-priced in v1.1.5 (2026-11-29) — see the re-pricing section below.*
+³ *List price — active 60% launch sale: $0.56/$0.104/$1.76.*
+⁴ *The OpenCode listing sits below Mistral's own GA price
+($0.70/$0.07/$2.10).*
+
 ## List prices, sales documented
 
 OpenCode runs a **60% launch discount** on GLM 5.3 ($0.56/$0.104/$1.76)
