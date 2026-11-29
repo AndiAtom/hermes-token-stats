@@ -43,6 +43,36 @@ USER_PRICES_PATH = os.environ.get(
     os.path.join(os.path.dirname(os.path.abspath(__file__)), "user_prices.json"),
 )
 
+# v1.2.0: daemon control — poll trigger + user-settable polling rate.
+# Deliberately FILES in LEDGER_BASE, not ledger_meta rows: the daemon
+# stays the ONLY writer of the ledger DBs (repo architecture rule).
+# LEDGER_BASE lives outside ~/.hermes → survives plugin re-deploys.
+RATE_MIN, RATE_MAX = 5, 3600
+POLL_NOW_PATH = os.path.join(LEDGER_BASE, "poll_now")
+POLL_INTERVAL_PATH = os.path.join(LEDGER_BASE, "poll_interval")
+ENV_INTERVAL = os.environ.get("LEDGER_INTERVAL", "15")
+
+
+def _effective_interval():
+    """Effective daemon interval: user file wins, ENV/default fallback.
+
+    The daemon reads the same file each cycle (daemon.interval_override);
+    out-of-range values are ignored in BOTH places.
+    """
+    try:
+        with open(POLL_INTERVAL_PATH) as f:
+            v = int(f.read().strip())
+        if RATE_MIN <= v <= RATE_MAX:
+            return v
+    except (OSError, ValueError):
+        pass
+    try:
+        v = int(ENV_INTERVAL)
+        return v if RATE_MIN <= v <= RATE_MAX else 15
+    except ValueError:
+        return 15
+
+
 
 def _day_key(ts):
     """Local-time 'YYYY-MM-DD' for a session-activity timestamp — the
@@ -489,6 +519,10 @@ async def health(profile: str = "default"):
     cycle, ~16 bytes). MAX(last_poll) freezes once ALL sessions are
     archived (archive cut-off) — it is kept only as a fallback for
     ledger DBs created before the heartbeat existed.
+    v1.2.0: also exposes the effective poll interval and the next
+    poll time; the ok window is interval-relative (2 × interval)
+    instead of a hard 120 s — at rate 300 a hard 120 s would be a
+    permanent false alarm.
     """
     path = os.path.join(LEDGER_BASE, profile, "ledger.db")
     if not os.path.exists(path):
@@ -505,13 +539,16 @@ async def health(profile: str = "default"):
             "SELECT COALESCE(MAX(last_poll), 0) FROM ledger_rows"
         ).fetchone()[0]
         age = _time.time() - last_poll if last_poll else None
+        interval = _effective_interval()
         return {
-            "ok": bool(last_poll) and age is not None and age < 120,
+            "ok": bool(last_poll) and age is not None and age < 2 * interval,
             "profile": profile,
             "rows": rows,
             "last_poll": last_poll,
             "age_seconds": round(age, 1) if age is not None else None,
             "source": "heartbeat" if hb else "last_poll_fallback",
+            "interval": interval,
+            "next_poll": (last_poll + interval) if last_poll else None,
         }
     finally:
         conn.close()

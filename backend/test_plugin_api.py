@@ -134,6 +134,22 @@ class TestPluginApi(unittest.TestCase):
     def tearDownClass(cls):
         cls.env.cleanup()
 
+    def setUp(self):
+        # v1.2.0: daemon control files (poll_now/poll_interval) must not
+        # leak between tests — the env is class-level (one tmp base for
+        # the whole class), so each test starts and ends without them.
+        self._clear_poll_files()
+
+    def tearDown(self):
+        self._clear_poll_files()
+
+    def _clear_poll_files(self):
+        for name in ("poll_now", "poll_interval"):
+            try:
+                os.unlink(os.path.join(self.env.base, name))
+            except FileNotFoundError:
+                pass
+
     def test_profiles(self):
         r = self.client.get("/api/plugins/token-stats/profiles")
         assert r.status_code == 200
@@ -172,6 +188,39 @@ class TestPluginApi(unittest.TestCase):
         # last_poll=1000.0 ist uralt → not ok, aber der Fallback greift
         assert j["ok"] is False, j
         assert j["source"] == "last_poll_fallback", j
+
+    def test_health_interval_and_next_poll(self):
+        # v1.2.0: /health liefert den effektiven Daemon-Interval plus den
+        # berechneten Zeitpunkt des nächsten Polls (heartbeat + interval).
+        import time as _t
+        self.env.seed([{"sid": "s1", "known_in": 100}])
+        db = sqlite3.connect(self.base_ledger())
+        db.execute("INSERT INTO ledger_meta (key, value) VALUES ('heartbeat', ?)",
+                   (_t.time() - 5,))
+        db.commit(); db.close()
+        r = self.client.get("/api/plugins/token-stats/health")
+        j = r.json()
+        assert j["interval"] == 15, j              # default (kein ENV, keine Datei)
+        assert j["next_poll"] > _t.time(), j       # hb + 15
+        assert j["ok"] is True, j                  # age 5 < 2 × 15
+
+    def test_health_interval_from_override_file(self):
+        # v1.2.0: poll_interval-Datei im LEDGER_BASE überschreibt den
+        # Default — /health spiegelt sie als effective interval.
+        import time as _t
+        self.env.seed([{"sid": "s1", "known_in": 100}])
+        with open(os.path.join(self.env.base, "poll_interval"), "w") as f:
+            f.write("42")
+        hb = _t.time() - 5
+        db = sqlite3.connect(self.base_ledger())
+        db.execute("INSERT INTO ledger_meta (key, value) VALUES ('heartbeat', ?)",
+                   (hb,))
+        db.commit(); db.close()
+        r = self.client.get("/api/plugins/token-stats/health")
+        j = r.json()
+        assert j["interval"] == 42, j
+        assert j["next_poll"] == j["last_poll"] + 42, j
+        assert j["ok"] is True, j                  # age 5 < 2 × 42
 
     def base_ledger(self):
         return os.path.join(self.env.base, "default", "ledger.db")
