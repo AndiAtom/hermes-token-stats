@@ -24,7 +24,7 @@ import glob
 import os
 import sqlite3
 
-from fastapi import APIRouter
+from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
 
 router = APIRouter()
@@ -552,3 +552,50 @@ async def health(profile: str = "default"):
         }
     finally:
         conn.close()
+
+
+@router.api_route("/poll", methods=["GET", "POST"])
+async def trigger_poll():
+    """Request an immediate daemon poll cycle.
+
+    Creates <LEDGER_BASE>/poll_now — the daemon's slice-sleep wakes every
+    1 s, sees the flag, runs the next cycle immediately and removes it.
+    Dual verbs are a documented concession: the desktop plugin host's
+    ctx.rest verb support is unverified — GET keeps the trigger reachable
+    from every client (the web entry uses POST).
+    """
+    try:
+        os.makedirs(LEDGER_BASE, exist_ok=True)
+        open(POLL_NOW_PATH, "a").close()  # create-or-noop: presence IS the signal
+        return {"ok": True, "triggered": True, "interval": _effective_interval()}
+    except OSError as e:
+        return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
+
+
+@router.api_route("/poll-rate", methods=["GET", "PUT", "POST"])
+async def poll_rate(seconds: int = None, request: Request = None):
+    """Read (no args) or set (seconds via query OR JSON body) the daemon
+    polling rate, RATE_MIN..RATE_MAX seconds. The daemon picks the new
+    rate up at its next cycle — no restart. GET-with-seconds = desktop
+    compat (same concession as /poll).
+    """
+    if seconds is None and request is not None:
+        try:
+            seconds = int((await request.json()).get("seconds"))
+        except Exception:  # noqa: BLE001 — body optional (GET/compat)
+            seconds = None
+    if seconds is None:
+        return {"ok": True, "interval": _effective_interval(),
+                "range": [RATE_MIN, RATE_MAX]}
+    if not (RATE_MIN <= seconds <= RATE_MAX):
+        return JSONResponse(status_code=422, content={
+            "ok": False, "error": f"seconds must be {RATE_MIN}..{RATE_MAX}"})
+    try:
+        os.makedirs(LEDGER_BASE, exist_ok=True)
+        tmp = POLL_INTERVAL_PATH + ".tmp"
+        with open(tmp, "w") as f:
+            f.write(str(seconds))
+        os.replace(tmp, POLL_INTERVAL_PATH)  # atomic swap
+    except OSError as e:
+        return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
+    return {"ok": True, "interval": seconds, "range": [RATE_MIN, RATE_MAX]}

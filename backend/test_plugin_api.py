@@ -562,6 +562,46 @@ class TestPluginApi(unittest.TestCase):
         assert r.status_code == 200
         assert r.json() == {"prices": {}, "providerPrices": {}}
 
+    # ── /poll + /poll-rate (v1.2.0) ──────────────────────────────────
+
+    def test_poll_trigger_creates_flag(self):
+        r = self.client.post("/api/plugins/token-stats/poll")
+        assert r.status_code == 200
+        assert r.json()["triggered"] is True
+        assert os.path.exists(os.path.join(self.env.base, "poll_now"))
+
+    def test_poll_trigger_get_compat(self):
+        # Dual-verb concession: ctx.rest verb support in the desktop host
+        # is unverified — GET must trigger too.
+        r = self.client.get("/api/plugins/token-stats/poll")
+        assert r.json()["triggered"] is True
+        assert os.path.exists(os.path.join(self.env.base, "poll_now"))
+
+    def test_poll_rate_read_default(self):
+        r = self.client.get("/api/plugins/token-stats/poll-rate")
+        j = r.json()
+        assert j["interval"] == 15 and j["range"] == [5, 3600]
+
+    def test_poll_rate_set_body_and_effective(self):
+        r = self.client.put("/api/plugins/token-stats/poll-rate",
+                            json={"seconds": 42})
+        assert r.status_code == 200 and r.json()["interval"] == 42
+        with open(os.path.join(self.env.base, "poll_interval")) as f:
+            assert f.read().strip() == "42"
+        # /health reflects the override without any restart
+        h = self.client.get("/api/plugins/token-stats/health").json()
+        assert h["interval"] == 42
+
+    def test_poll_rate_set_query_compat(self):
+        r = self.client.post("/api/plugins/token-stats/poll-rate?seconds=30")
+        assert r.json()["interval"] == 30
+
+    def test_poll_rate_validation(self):
+        for bad in (4, 0, 4000, -1):
+            r = self.client.put("/api/plugins/token-stats/poll-rate",
+                                json={"seconds": bad})
+            assert r.status_code == 422, (bad, r.status_code)
+
 
 if __name__ == "__main__":
     unittest.main()
