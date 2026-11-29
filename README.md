@@ -301,16 +301,9 @@ Resolution order matches the clients (`PRICES_PROVIDER[provider][model]` →
 way `plugin.js` does. Unpriced models print `—` and are excluded from the
 total (`≈` prefix) rather than contributing a fabricated number.
 Since `v1.1.4` the OpenCode Console / Go catalog prices through
-`PRICES_PROVIDER['opencode-go']` (29 models, listing of 2026-11-28, entered
-at list prices — GLM 5.3 and DeepSeek V4.1 Flash currently run a 60% launch
-sale, the discounted rates live in the table comments); the dotted OpenCode
-IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases too, so legacy
-provider-less rows price identically. Re-priced in `v1.1.5`:
-`gemini-4-argon` → $4/$20/$0.20 — OpenCode pre-rolled the planned ×2
-multiplier (effective 2026-12-01) into the base prices on 2026-11-29;
-the Console listing lags behind at $2/$10. DeepSeek V4 Pro / V4.1 Flash
-API bases carry weekday off-peak pricing with ×2 peak multipliers,
-netting out to the list prices already in the table.
+`PRICES_PROVIDER['opencode-go']` — catalog details, sale notes and the
+change history live in
+[docs/pricing-opencode-go.md](docs/pricing-opencode-go.md).
 
 Costs are **USD list price with the EUR mirror in parentheses** —
 `$0.50 (€0.43)` — using the same `EUR_RATE` list-price constant the desktop
@@ -442,24 +435,15 @@ their grain's provider; session rows carry state.db's). Provider keys match
 falls through to the model-only path, because a custom provider relay can bill
 differently.
 
-| Table | Source | Scope |
-|---|---|---|
-| `PRICES` | <https://docs.mistral.ai/inference/pricing> (verified 2026-10-28) | Mistral-hosted models + fixed aliases + OpenCode dotted-ID aliases, 49 entries |
-| `PRICES_OPENROUTER` | `openrouter.ai/api/v1/models` (generated 2026-10-04) | 459 curated models — text-in/text-out, priced or free, not expired; OR routing models excluded (no own price) |
-| `PRICES_OPENCODE_GO` | <https://opencode.ai/console/models> (verified 2026-11-28) | 29 OpenCode Console / Go catalog models at LIST prices; GLM 5.3 + DeepSeek V4.1 Flash carry an active 60% launch sale (discounted rates documented in the table comments, user-override-able) |
-| `PRICES_PROVIDER.nous` | OpenRouter catalog (Nous publishes no machine-readable list) | same table, separately overridable when Nous' own pricing deviates |
+Covered providers — the full lists live in their own docs, the README only
+tracks the catalog:
 
-**Regeneration** — when OpenRouter prices shift, regenerate the catalog table
-in two minutes:
-
-```bash
-python3 scripts/gen_prices_openrouter.py > /tmp/prices_or.js
-# replace the marked PRICES_OPENROUTER block in plugin.js with the output
-node --test test_prices.mjs   # spot checks + normalization regressions
-```
-
-Full coverage of all token-billed models on La Plateforme, cross-checked
-against the live `/v1/models` API:
+| Provider | Table | Full list | Source (verified) |
+|---|---|---|---|
+| Mistral (La Plateforme) | `PRICES` (49 entries) | [docs/pricing-mistral.md](docs/pricing-mistral.md) | <https://docs.mistral.ai/inference/pricing> (2026-10-28) |
+| OpenRouter | `PRICES_OPENROUTER` (459 curated) | [docs/pricing-openrouter.md](docs/pricing-openrouter.md) | `openrouter.ai/api/v1/models` (generated 2026-10-04) |
+| OpenCode Console / Go | `PRICES_OPENCODE_GO` (29 models) | [docs/pricing-opencode-go.md](docs/pricing-opencode-go.md) | <https://opencode.ai/console/models> + live API (2026-11-28; re-priced 2026-11-29) |
+| Nous | `PRICES_PROVIDER.nous` | [docs/pricing-openrouter.md](docs/pricing-openrouter.md) | OpenRouter catalog — Nous publishes no machine-readable list |
 
 > **Your provider is missing?** The catalog tables currently cover Mistral,
 > OpenRouter, Nous (via the OpenRouter catalog) and OpenCode Console / Go. If
@@ -467,46 +451,6 @@ against the live `/v1/models` API:
 > **open an issue** — use the *Provider pricing request* template. Provider
 > tables are small, exact-match additions are welcome (source must be the
 > provider's own price list).
-
-| Family | Model | Input | Cached | Output |
-|---|---|---|---|---|
-| Premier | Mistral Large 4 (`mistral-large-4`, `mistral-large-4-0`, `mistral-large-4-0-8`(-`fp4`))² | 0.70 | 0.07 | 2.10 |
-| | Mistral Large 3 (`mistral-large-latest`) | 0.50 | 0.05 | 1.50 |
-| | Mistral Medium 3.5 (`mistral-medium-latest`) | 1.50 | 0.15 | 7.50 |
-| | Mistral Small 4 (`mistral-small-latest`) | 0.15 | 0.015 | 0.60 |
-| Edge | Ministral 3 14B / 8B / 3B (`ministral-*-latest`) | 0.20 / 0.15 / 0.10 | 10% of input | = input |
-| Code | Codestral (`codestral-latest`) + `mistral-code-*` / `mistral-vibe-cli-*` | 0.30 | 0.03 | 0.90 |
-| Reasoning | Magistral Medium (`magistral-medium-latest`)¹ | 2.00 | 0.20 | 5.00 |
-| | Magistral Small (`magistral-small-latest`)¹ | 0.50 | 0.05 | 1.50 |
-| Audio | Voxtral Small (`voxtral-small-latest`)¹ | 0.10 | 0.01 | 0.30 |
-| Third-party | Z.ai GLM 5.3 / 5.2 (`zai-glm-latest`) | 1.40 | 0.14 | 4.40 |
-| | Z.ai GLM 5.3 Flash (`zai-glm-5-3-flash`) | 0.15 | 0.03 | 0.50 |
-| | DeepSeek V4.1 Flash 1017 (`deepseek-v4-1-flash-1017`) | 0.30 | 0.007 | 1.20 |
-| Embeddings | Codestral Embed / Mistral Embed | 0.15 / 0.10 | 10% of input | — (input-only) |
-| Free | Leanstral 1.5, Mistral Moderation 2 | 0.00 | 0.00 | 0.00 |
-
-Fixed-version API aliases (e.g. `mistral-medium-2604`, `ministral-8b-2512`,
-`codestral-2508`, `zai-glm-5-3`) are priced identically to their `-latest`
-aliases — 45 entries total in `PRICES`.
-
-¹ *Magistral is deprecated on the API (replacements: Medium 3.5 / Small 4) —
-legacy list prices, no longer on the official page. Voxtral Small likewise
-removed from the page; last verified list price (Sep 2026).*
-
-² *Mistral Large 4 is in public preview with a temporary sale price
-($0.68/$0.07/$2.09). We deliberately track the regular list price instead:
-the estimate is a PAYG-equivalent, not a mirror of a time-limited discount —
-preview pricing expires, list prices don't.*
-
-**Not priced** (non-token billing, `estimateCost()` → `null` → pane shows `—`):
-Voxtral Mini Transcribe ($/min), Voxtral TTS ($/M chars), Mistral OCR ($/1000
-pages). Devstral was fully retired from the API and is absent.
-
-Verified against <https://docs.mistral.ai/inference/pricing> (2026-10-28).
-The gateway's `input` already **excludes** cached tokens
-(`input = prompt_total − cache_read − cache_write`), so the estimate is
-`input×in + cache_read×cached + output×out`, EUR = USD × 0.85
-(Mistral's own GLM listing: $1.40 ↔ €1.19).
 
 ## Roadmap
 
