@@ -46,6 +46,50 @@ def open_ledger(profile, base):
     return db
 
 
+# v1.2.0: user-controllable polling. Control channel is FILES in the
+# ledger base (not ledger_meta) — the daemon stays the only DB writer.
+# Written by the gateway's /poll and /poll-rate routes:
+#   poll_now      presence = run the next cycle immediately
+#   poll_interval content  = seconds; invalid/absent = ENV/Default
+RATE_MIN, RATE_MAX = 5, 3600
+TRIGGER_PATH = "poll_now"
+INTERVAL_PATH = "poll_interval"
+SLICE_SECONDS = 1.0
+
+
+def interval_override(base):
+    """poll_interval-Datei → Sekunden, oder None (ungültig/absent)."""
+    try:
+        with open(os.path.join(base, INTERVAL_PATH)) as f:
+            v = int(f.read().strip())
+        if RATE_MIN <= v <= RATE_MAX:
+            return v
+    except (OSError, ValueError):
+        pass
+    return None
+
+
+def current_interval(base, env_interval):
+    return interval_override(base) or env_interval
+
+
+def wait_sliced(base, interval, sleep=time.sleep, exists=os.path.exists,
+                monotonic=time.monotonic):
+    """Sleep `interval` in 1 s slices, abort as soon as poll_now exists.
+
+    Returns True when the trigger flag was seen. Slice sleep keeps the
+    trigger latency ~1 s instead of up to a full interval.
+    """
+    deadline = monotonic() + max(0.05, interval)
+    while True:
+        if exists(os.path.join(base, TRIGGER_PATH)):
+            return True
+        remaining = deadline - monotonic()
+        if remaining <= 0:
+            return False
+        sleep(min(SLICE_SECONDS, remaining))
+
+
 def run_cycle(base, connections=None):
     """Ein Zyklus über alle Profile. Gibt (Profil, Row-Zahl)-Paare zurück.
 
@@ -72,13 +116,14 @@ def run_cycle(base, connections=None):
 
 
 def main():
-    interval = int(os.environ.get("LEDGER_INTERVAL", "15"))
+    env_interval = int(os.environ.get("LEDGER_INTERVAL", "15"))
     base = os.environ.get("LEDGER_BASE", DEFAULT_BASE)
     once = "--once" in sys.argv
     connections = {}  # {profil: (db, engine)} — über Zyklen gehalten (v0.5.0)
 
     while True:
-        started = time.monotonic()
+        # v1.2.0: Rate je Cycle frisch lesen — /poll-rate greift ohne Restart
+        interval = current_interval(base, env_interval)
         try:
             # Connections über Zyklen halten (v0.5.0 Write-Sparsamkeit)
             for profile, n in run_cycle(base, connections):
@@ -88,7 +133,13 @@ def main():
             print(f"[ledger] ERROR cycle failed: {e}", file=sys.stderr, flush=True)
         if once:
             break
-        time.sleep(max(0, interval - (time.monotonic() - started)))
+        # v1.2.0: slice-sleep — poll_now-Trigger feuert in ~1 s; Flag
+        # danach konsumieren (auch nach Timeout: stale Flags sind noop)
+        wait_sliced(base, interval)
+        try:
+            os.remove(os.path.join(base, TRIGGER_PATH))
+        except FileNotFoundError:
+            pass
 
 
 if __name__ == "__main__":
