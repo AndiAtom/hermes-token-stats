@@ -97,6 +97,22 @@ backend support fall back to live-only). Since v4.4:
   DB resets (anomaly events), `●` live-only sessions, `≈` on totals =
   unpriced rows excluded, `—` = missing values
 
+**Settings view (v1.2.0)** — ⚙ in the pane header swaps the body for a
+settings page; ← returns to the stats. Desktop pane and web dashboard
+alike:
+
+- **Language / currency / region / sort** — the full controls driving
+  the SAME atoms/holders the chip menu and the pane header rows use:
+  one change, every surface follows (the chip menu stays as the
+  compact mirror, unchanged). The sort setting mirrors the column
+  headers — clicking a table column still flips the same state.
+- **Backend control** — last poll time, a live 1 s countdown to the
+  next poll, a *Poll now* trigger (takes effect within ~1 s) and
+  polling-rate presets (15 s … 5 min). Daemon unreachable → the
+  section says so instead of silently freezing; the gateway↔daemon
+  control channel is two files in the ledger base (`poll_now`,
+  `poll_interval`) — no daemon restart needed to trigger or re-rate.
+
 <a href="docs/pane-example.png" target="_blank" rel="noopener">
   <img src="docs/pane-example.png" width="300" alt="Live screenshot of the pane (all-time window): aggregate summary with 🌐/EU region toggle, cache-hit bar, daily histogram, collapsible day groups, model/subagent/aux breakdowns — click to enlarge" />
 </a>
@@ -239,6 +255,10 @@ known-ledger backend). It renders as a dashboard page at `/token-stats`:
 - Region (EU endpoint) toggle in the summary box before the Total label
   (since web.3 / v5.1.1-web.1), same pricing factor and `localStorage`
   key as the desktop
+- Settings + backend control section (v1.2.0) — the same settings page
+  as the desktop pane (language / currency / region / sort on the same
+  `localStorage` keys); the browser talks to the control routes with
+  proper POST/PUT — no compat verbs needed here
 
 No separate install: it deploys with the backend (`backend/install.sh`),
 then the dashboard serves it automatically.
@@ -333,7 +353,7 @@ Since Hermes v0.22.6 the gateway can also serve the **WebApp** — the full
 desktop bundle in the browser (gateway port 9120), a third surface next to
 the packaged desktop app and the web dashboard. The desktop plugin runs
 there **as-is**: pane and statusbar chip render and work in the WebApp
-already (rudimentary — first-class support is planned for v1.3, see
+already (rudimentary — first-class support is planned for v1.4, see
 roadmap).
 
 Install via the installer's client-only mode (on the Hermes host):
@@ -527,7 +547,31 @@ by **[@Thorballer](https://github.com/Thorballer)** — the command plugin,
 the no-fork price architecture and the macOS support below are his
 contribution, the first external one to this repo.
 
-**v1.2.0 (planned)** — scope: consumer tracking + the native "hermes proxy"
+**v1.2.0 (planned)** — scope: settings view + backend control
+
+- **Settings view in the pane:** a ⚙ toggle in the pane header (desktop
+  AND web dashboard) swaps the body for a settings page — language,
+  currency, region (the "inference API location": 🌐 global list prices
+  vs. Mistral's EU endpoint) and the session sort mode, all driving
+  the SAME atoms/holders the chip menu and the pane header rows use
+  (three surfaces, always in sync, zero new persistence). The chip
+  menu stays untouched as the compact mirror.
+- **Backend control section:** last poll time, a live countdown to the
+  next poll, a *Poll now* trigger and a user-settable polling rate —
+  via `GET /health` (new fields `interval` + `next_poll`, interval-
+  relative freshness window), `GET|POST /poll` and
+  `GET|PUT|POST /poll-rate` (5–3600 s, validated). The control channel
+  between gateway and daemon is two FILES in the ledger base
+  (`poll_now`, `poll_interval`) — deliberately not `ledger_meta` rows,
+  so the daemon stays the only writer of the ledger DBs and the rate
+  survives re-deploys. The daemon's block sleep becomes a 1 s slice
+  sleep: trigger latency ~1 s, a new rate takes effect at the next
+  cycle — no daemon restart for either. Dual verbs on the control
+  routes are a documented concession: the desktop plugin host's
+  `ctx.rest` verb support is unverified, the web entry uses proper
+  POST/PUT.
+
+**v1.3.0 (planned)** — scope: consumer tracking + the native "hermes proxy"
 
 - **hermes-proxy integration:** `hermes proxy` (local OpenAI-compatible
   forwarder to OAuth providers — external apps point at it with any bearer
@@ -549,10 +593,10 @@ contribution, the first external one to this repo.
   covers the real-world use cases, LiteLLM can stay parked — decide at
   build time which (or both) paths ship.
 
-**v1.3.0 (planned)** — first-class **Hermes WebApp** support (the
+**v1.4.0 (planned)** — first-class **Hermes WebApp** support (the
 browser-hosted desktop served by the gateway, Hermes ≥ v0.22.6). The pane
 and chip already render and work in the WebApp as-is (see *Hermes WebApp
-pane* above); v1.3 turns that into first-class support:
+pane* above); v1.4 turns that into first-class support:
 
 > **Frozen (2026-11-29) until Nous ships the announced Hermes Desktop
 > redesign.** A full new UI is imminent (Teknium, 2026-11-24: built, in
@@ -561,7 +605,7 @@ pane* above); v1.3 turns that into first-class support:
 > for skills, plugins and tools, phone layout). First-class WebApp
 > support gets built against the NEW UI, not the old one — the redesign
 > may change the pane host and plugin surface, and responsive/mobile work
-> done now could be wasted. No v1.3.0 work until the redesign is out and
+> done now could be wasted. No v1.4.0 work until the redesign is out and
 > the chip/pane are verified against the real release.
 
 - **Mobile interface** — the WebApp is the natural surface for phones;
@@ -570,7 +614,7 @@ pane* above); v1.3 turns that into first-class support:
 - **Documented, smooth install path** — today the WebApp pane is
   installed by the installer's client-only mode (plugin.js to
   `~/.hermes/desktop-plugins/token-stats/` on the Hermes host) plus a
-  WebApp reload; v1.3 documents this path properly and makes it a
+  WebApp reload; v1.4 documents this path properly and makes it a
   one-step flow
 
 **v2.0.0 (planned, far future)** — cross-platform support:
