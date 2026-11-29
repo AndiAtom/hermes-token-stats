@@ -547,7 +547,7 @@ by **[@Thorballer](https://github.com/Thorballer)** — the command plugin,
 the no-fork price architecture and the macOS support below are his
 contribution, the first external one to this repo.
 
-**v1.2.0 (planned)** — scope: settings view + backend control
+**v1.2.0 (shipped)** — scope: settings view + backend control
 
 - **Settings view in the pane:** a ⚙ toggle in the pane header (desktop
   AND web dashboard) swaps the body for a settings page — language,
