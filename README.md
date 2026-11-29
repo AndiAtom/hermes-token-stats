@@ -554,6 +554,16 @@ browser-hosted desktop served by the gateway, Hermes ≥ v0.22.6). The pane
 and chip already render and work in the WebApp as-is (see *Hermes WebApp
 pane* above); v1.3 turns that into first-class support:
 
+> **Frozen (2026-11-29) until Nous ships the announced Hermes Desktop
+> redesign.** A full new UI is imminent (Teknium, 2026-11-24: built, in
+> internal bug-fixing, "try early next week" — new home screen with
+> agents + chats in one sidebar, per-agent pages and settings, one page
+> for skills, plugins and tools, phone layout). First-class WebApp
+> support gets built against the NEW UI, not the old one — the redesign
+> may change the pane host and plugin surface, and responsive/mobile work
+> done now could be wasted. No v1.3.0 work until the redesign is out and
+> the chip/pane are verified against the real release.
+
 - **Mobile interface** — the WebApp is the natural surface for phones;
   the pane needs responsive treatment for small screens (the fixed 380px
   desktop-pane geometry does not translate to a phone browser)
