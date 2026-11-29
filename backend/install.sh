@@ -309,6 +309,20 @@ fi
 [ -f "$HERMES_HOME/plugins/token-stats/dashboard/web-entry.js" ] \
   || die "web-entry.js missing in the deployed package (outdated repo clone? git pull)"
 
+# Desktop plugin file — the packaged app and the WebApp both load desktop
+# plugins from THIS host's ~/.hermes/desktop-plugins/. Full-stack always
+# deploys it (the README's install section and the epilogue have always
+# said so — the copy itself was missing until v1.1.6); pick it up via
+# ⌘K → "Reload desktop plugins" or a WebApp browser reload.
+DEST_DIR="$HERMES_HOME/desktop-plugins/token-stats"
+mkdir -p "$DEST_DIR"
+install -m 0644 "$HERE/../plugin.js" "$DEST_DIR/plugin.js"
+if diff -q "$HERE/../plugin.js" "$DEST_DIR/plugin.js" >/dev/null; then
+  say "desktop plugin file → $DEST_DIR/plugin.js"
+else
+  die "desktop plugin file copy failed the diff check"
+fi
+
 # /tokenstats — native CLI plugin. Own plugin id "tokenstats" (matching the
 # command): it needs no gateway route (reads ledger.db directly in mode=ro)
 # and must not inherit the desktop plugin's namespace lock.
