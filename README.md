@@ -17,7 +17,10 @@
 > backend `v0.x` line both ended with the merge.
 
 <p align="center">
-  <img src="docs/token-stats-icon.svg" width="96" alt="Token Stats icon" />
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="docs/token-stats-icon-halftone-dark.png" />
+    <img src="docs/token-stats-icon-halftone-light.png" width="96" alt="Token Stats icon — open book with a rising trend line, rendered as halftone dots on cream paper" />
+  </picture>
 </p>
 
 Hermes Desktop plugin: statusbar chip + pane for per-session token usage.
