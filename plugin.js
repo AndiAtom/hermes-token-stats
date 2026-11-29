@@ -1555,6 +1555,13 @@ const auxListOpen = atom(false)
 // Session-local, default tokens. Tooltip always shows BOTH values.
 const histMetric = atom('tokens')
 
+// Settings view (v1.2.0): 'stats' | 'settings'. Session-local. The chip
+// menu stays as-is (Andi: mirror surface — same atoms, always in sync);
+// this view is the editable twin, not a replacement.
+const paneView = atom('stats')
+// Bump after a poll trigger / rate change → HealthQuery refetches.
+const pollTick = atom(0)
+
 function toggleDayCollapse(key) {
   // Flip the RESOLVED state, not the raw override: default-collapsed
   // days (everything except today) have no entry yet, so a naive
@@ -1742,6 +1749,176 @@ function ChipMenu() {
       jsx('div', { className: 'flex items-center gap-0.5 px-1', children: [
         segButton('🌐', region === 'global', () => setRegion('global')),
         segButton('EU', region === 'eu', () => setRegion('eu')),
+      ] }),
+    ],
+  })
+}
+
+// ── Pane settings view (v1.2.0) ─────────────────────────────────────
+// Segmented-control helper for the settings sections. DELIBERATE
+// duplicate of ChipMenu's local segButton (same INLINE accent style —
+// active buttons: color-mix background + var(--ui-accent), because
+// opacity-modified CSS-var utilities don't paint in the desktop
+// runtime): the chip menu is the verified mirror surface and stays
+// byte-frozen (Andi decision 29.11.2026) — refactoring it to share this
+// helper would edit that block, so the few lines are duplicated instead.
+function segControl(label, active, onClick, title) {
+  return jsx('button', {
+    type: 'button',
+    className: 'flex-1 px-1.5 py-0.5 rounded-sm text-[0.625rem] cursor-pointer text-center'
+      + (active ? ' font-medium' : ' text-(--ui-text-quaternary) hover:text-(--ui-text-secondary)'),
+    style: active ? {
+      background: 'color-mix(in srgb, var(--ui-accent) 25%, transparent)',
+      color: 'var(--ui-accent)',
+    } : undefined,
+    title: title || undefined,
+    onClick: (e) => { e.stopPropagation(); onClick() },
+    children: label,
+  })
+}
+
+function settingsSectionHeader(key) {
+  return jsx('div', {
+    className: 'px-0.5 py-1 text-[0.625rem] uppercase text-(--ui-text-quaternary)',
+    children: t(key),
+  })
+}
+
+const RATE_PRESETS = [15, 30, 60, 120, 300]
+
+// Backend /health poll for the settings view (interval, next_poll, ok).
+// pollTick bumps after a trigger / rate change → the queryKey changes →
+// immediate refetch. restApi === null (backend not mounted / OAuth remote)
+// → query disabled, data stays null → controls degrade like "live only".
+function HealthQuery(enabled) {
+  const tick = useValue(pollTick)
+  return useQuery({
+    queryKey: [ID, 'health', tick],
+    queryFn: async () => {
+      if (!restApi) return null
+      try { return await restApi('/health') } catch (e) { return null }
+    },
+    enabled: enabled && Boolean(restApi),
+    refetchInterval: 10_000,
+    retry: false,
+  })
+}
+
+// Fire-and-forget poll trigger with POST→GET fallback: ctx.rest's verb
+// support is unverified, so the backend routes are dual-verb on purpose
+// (documented concession). The tick bump refetches health either way —
+// the countdown resets from the measured answer, not the assumption.
+async function triggerPollNow() {
+  if (!restApi) return
+  try { await restApi('/poll', { method: 'POST' }) }
+  catch (e) {
+    try { await restApi('/poll') } catch (e2) { /* GET-compat path */ }
+  }
+  pollTick.set(pollTick.get() + 1)
+}
+
+async function setPollRate(seconds) {
+  if (!restApi) return
+  try { await restApi(`/poll-rate?seconds=${seconds}`, { method: 'POST' }) }
+  catch (e) {
+    try { await restApi(`/poll-rate?seconds=${seconds}`) } catch (e2) { /* GET-compat */ }
+  }
+  pollTick.set(pollTick.get() + 1)
+}
+
+function SettingsView() {
+  // ALL hooks unconditionally first (repo rule).
+  const lang = useValue(LANG)
+  const currency = useValue(CURRENCY)
+  const region = useValue(REGION)
+  const sort = useValue(sortBy)
+  const dir = useValue(sortDir)
+  const health = HealthQuery(true)
+  const [now, setNow] = useState(Math.floor(Date.now() / 1000))
+  useEffect(() => {
+    const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000)
+    return () => clearInterval(id)
+  }, [])
+
+  const h = health.data
+  const interval = h && h.interval ? h.interval : 15
+  const lastPollStr = h && h.last_poll
+    ? new Date(h.last_poll * 1000).toLocaleTimeString(localeFor(lang))
+    : '—'
+  const nextIn = h && h.next_poll ? Math.max(0, Math.round(h.next_poll - now)) : null
+  const daemonDown = !h || h.ok === false
+
+  return jsxs('div', {
+    className: 'flex flex-col gap-2 pt-2 pb-4',
+    children: [
+      // ── Language (reuses the menu_language header key) ──
+      settingsSectionHeader('menu_language'),
+      jsxs('div', { className: 'flex items-center gap-0.5 px-1',
+        children: LANGS.map(l => segControl(LANG_LABELS[l], lang === l, () => setLang(l))) }),
+      // ── Currency ──
+      settingsSectionHeader('menu_currency'),
+      jsxs('div', { className: 'flex items-center gap-0.5 px-1', children: [
+        segControl('€', currency === 'EUR', () => setCurrency('EUR')),
+        segControl('$', currency === 'USD', () => setCurrency('USD')),
+      ] }),
+      // ── Region = Inference API Location ──
+      settingsSectionHeader('menu_region'),
+      jsxs('div', { className: 'flex items-center gap-0.5 px-1', children: [
+        segControl('🌐', region === 'global', () => setRegion('global')),
+        segControl('EU', region === 'eu', () => setRegion('eu')),
+      ] }),
+      // ── Sort ──
+      settingsSectionHeader('settingsSort'),
+      jsxs('div', { className: 'flex items-center gap-0.5 px-1', children: [
+        ...Object.keys(SORTS).map(key => segControl(t('sort_' + key), sort === key,
+          () => { sortBy.set(key); sortDir.set(SORTS[key].dir) })),
+        segControl(dir === 'asc' ? '↑' : '↓', true, () => {
+          sortDir.set(dir === 'asc' ? 'desc' : 'asc')
+        }, t('sortDirTip')),
+      ] }),
+      // ── Backend control ──
+      settingsSectionHeader('daemonSection'),
+      jsxs('div', { className: 'px-1 flex flex-col gap-1', children: [
+        jsxs('div', { className: 'flex items-center justify-between text-[0.6875rem] text-(--ui-text-secondary)', children: [
+          jsx('span', { children: t('daemonLast') + ':' }),
+          jsx('span', { className: 'tabular-nums font-medium', children: lastPollStr }),
+        ] }),
+        jsxs('div', { className: 'flex items-center justify-between text-[0.6875rem] text-(--ui-text-secondary)', children: [
+          jsx('span', { children: t('daemonNext') + ':' }),
+          jsx('span', { className: 'tabular-nums font-medium text-(--ui-accent)', children:
+            nextIn == null ? '—' : (nextIn === 0 ? t('daemonNextNow') : nextIn + ' s') }),
+        ] }),
+        jsx('button', {
+          type: 'button',
+          className: 'mt-1 px-2 py-1 rounded-sm text-[0.6875rem] cursor-pointer'
+            + (restApi ? ' hover:bg-(--ui-stroke-secondary) text-(--ui-text-secondary)'
+                       : ' text-(--ui-text-quaternary) cursor-default'),
+          style: restApi ? { border: '1px solid var(--ui-stroke-secondary)' } : undefined,
+          title: restApi ? t('pollTriggerTip') : t('menuBackendMissing'),
+          disabled: !restApi,
+          onClick: () => { triggerPollNow() },
+          children: '⟳ ' + t('pollTrigger'),
+        }),
+        daemonDown && restApi
+          ? jsx('div', { className: 'text-[0.625rem] text-amber-500', children: t('daemonDown') })
+          : null,
+        // ── Polling rate ──
+        jsxs('div', { className: 'flex items-center justify-between gap-2 mt-1', children: [
+          jsx('span', { className: 'text-[0.6875rem] text-(--ui-text-secondary)',
+            children: t('pollRate') + ':' }),
+          jsx('span', { className: 'text-[0.625rem] text-(--ui-text-quaternary) tabular-nums',
+            children: interval + ' s' }),
+        ] }),
+        jsxs('div', { className: 'flex items-center gap-0.5', children: [
+          ...RATE_PRESETS.map(sec => segControl(
+            sec >= 60 ? (sec / 60) + 'm' : sec + 's',
+            interval === sec,
+            () => { setPollRate(sec) })),
+        ] }),
+        interval !== 15 && !RATE_PRESETS.includes(interval)
+          ? jsx('div', { className: 'text-[0.625rem] text-(--ui-text-quaternary)',
+              children: t('pollRateCustom') + ' ' + interval + ' s' })
+          : null,
       ] }),
     ],
   })
@@ -2067,6 +2244,9 @@ function TokenPane() {
   // v5.1.0: region toggle (same atom the chip menu drives — both surfaces
   // stay in sync; unconditional hook per repo rule).
   const paneRegion = useValue(REGION)
+  // v1.2.0: settings view swap ('stats' | 'settings') — unconditional
+  // hook per repo rule.
+  const view = useValue(paneView)
 
   const hist = HistoryQuery(range)
   const histOk = hist.data && hist.data.ok
@@ -2403,6 +2583,18 @@ function TokenPane() {
         children: [
           jsx('span', { className: 'font-medium text-sm', children: 'Token Stats Ledger' }),
           jsxs('div', { className: 'flex items-center gap-1.5', children: [
+            // v1.2.0: view swap in Row 1 — settings shows only the ←
+            // back button; stats keeps the existing controls plus the
+            // new ⚙ opener.
+            ...(view === 'settings'
+              ? [jsx('button', {
+                  type: 'button',
+                  title: t('settingsBack'),
+                  className: 'text-(--ui-text-quaternary) hover:bg-(--ui-stroke-secondary) hover:text-(--ui-text-secondary) rounded-sm px-1.5 py-0.5 text-[0.625rem] cursor-pointer',
+                  onClick: () => { paneView.set('stats') },
+                  children: '←',
+                }, 'settingsBack')]
+              : [
             histOk === false
               ? jsx('span', {
                   className: 'text-[0.625rem] text-amber-500',
@@ -2437,9 +2629,24 @@ function TokenPane() {
               onClick: () => { historyRange.set(p.key) },
               children: p.label,
             }, p.key)),
+            jsx('button', {
+              type: 'button',
+              title: t('settingsOpen'),
+              className: 'text-(--ui-text-quaternary) hover:bg-(--ui-stroke-secondary) hover:text-(--ui-text-secondary) rounded-sm px-1.5 py-0.5 text-[0.625rem] cursor-pointer',
+              onClick: () => { paneView.set('settings') },
+              children: '⚙',
+            }, 'settingsOpen'),
+              ]),
           ]}),
         ]
       }),
+      // v1.2.0: settings view swap — 'settings' renders SettingsView and
+      // skips the complete stats body below; the body elements themselves
+      // stay byte-identical, only the array spread is gated on the view.
+      view === 'settings'
+        ? jsx(SettingsView, {})
+        : null,
+      ...(view === 'stats' ? [
       // Language + currency toggle row (v5.0.1) — pane-header parity with
       // the web dashboard. Same atoms as the chip menu (both stay in sync);
       // segmented buttons with INLINE accent styles (opacity-modified CSS-var
@@ -3129,6 +3336,7 @@ function TokenPane() {
           histOk ? ` · ${windowLabel(range)}` : '',
         ],
       }),
+      ] : []),
     ]
   })
 }
