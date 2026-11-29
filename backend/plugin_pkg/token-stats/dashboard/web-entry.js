@@ -985,6 +985,26 @@
       errCheckHint: 'Check: systemctl status token-stats-ledger · the dashboard process must have the plugin backend mounted (restart after deploy).',
       ledgerOnlyNote: '\n● Ledger-only (session deleted from state.db)',
       webPortTitle: 'Web port of the desktop pane',
+      // v1.2.0: settings view + backend control section
+      settingsOpen: 'Settings',
+      settingsBack: 'Back to stats',
+      settingsSort: 'Sort sessions by',
+      sort_activity: 'Activity',
+      sort_in: 'Input',
+      sort_cached: 'Cache',
+      sort_out: 'Output',
+      sort_cost: 'Cost',
+      sortDirTip: 'Sort direction',
+      daemonSection: 'Backend control',
+      daemonLast: 'Last poll',
+      daemonNext: 'Next poll in',
+      daemonNextNow: 'now',
+      pollTrigger: 'Poll now',
+      pollTriggerTip: 'Request an immediate daemon poll cycle (takes effect in ≤1 s)',
+      pollRate: 'Polling rate',
+      daemonDown: 'Ledger daemon not responding — check systemctl status token-stats-ledger',
+      menuBackendMissing: 'Backend not available — token-stats plugin not loaded',
+      pollRateCustom: 'Custom rate:',
     },
     de: {
       show_tokens: '🪙 Tokens',
@@ -1080,6 +1100,26 @@
       errCheckHint: 'Prüfen: systemctl status token-stats-ledger · Dashboard-Prozess muss das Plugin-Backend gemountet haben (Restart nach Deploy).',
       ledgerOnlyNote: '\n● Nur im Ledger (Session aus state.db gelöscht)',
       webPortTitle: 'Web-Port der Desktop-Pane',
+      // v1.2.0: settings view + backend control section
+      settingsOpen: 'Einstellungen',
+      settingsBack: 'Zurück zu den Stats',
+      settingsSort: 'Sessions sortieren nach',
+      sort_activity: 'Aktivität',
+      sort_in: 'Input',
+      sort_cached: 'Cache',
+      sort_out: 'Output',
+      sort_cost: 'Kosten',
+      sortDirTip: 'Sortierrichtung',
+      daemonSection: 'Backend-Steuerung',
+      daemonLast: 'Letzter Poll',
+      daemonNext: 'Nächster Poll in',
+      daemonNextNow: 'jetzt',
+      pollTrigger: 'Jetzt pollen',
+      pollTriggerTip: 'Sofortigen Daemon-Poll anfordern (wirkt in ≤1 s)',
+      pollRate: 'Polling-Rate',
+      daemonDown: 'Ledger-Daemon antwortet nicht — systemctl status token-stats-ledger prüfen',
+      menuBackendMissing: 'Backend nicht verfügbar — token-stats-Plugin nicht geladen',
+      pollRateCustom: 'Eigene Rate:',
     },
     fr: {
       show_tokens: '🪙 Tokens',
@@ -1169,6 +1209,26 @@
       errCheckHint: 'Vérifier : systemctl status token-stats-ledger · le processus du dashboard doit avoir monté le plugin backend (redémarrage après déploiement).',
       ledgerOnlyNote: '\n● Ledger uniquement (session supprimée de state.db)',
       webPortTitle: 'Portage web de la pane desktop',
+      // v1.2.0: settings view + backend control section
+      settingsOpen: 'Réglages',
+      settingsBack: 'Retour aux stats',
+      settingsSort: 'Trier les sessions par',
+      sort_activity: 'Activité',
+      sort_in: 'Input',
+      sort_cached: 'Cache',
+      sort_out: 'Output',
+      sort_cost: 'Coût',
+      sortDirTip: 'Sens du tri',
+      daemonSection: 'Contrôle du backend',
+      daemonLast: 'Dernier poll',
+      daemonNext: 'Prochain poll dans',
+      daemonNextNow: 'maintenant',
+      pollTrigger: 'Poll maintenant',
+      pollTriggerTip: 'Demander un poll immédiat du daemon (effet ≤ 1 s)',
+      pollRate: 'Polling rate',
+      daemonDown: 'Le daemon du ledger ne répond pas — vérifier systemctl status token-stats-ledger',
+      menuBackendMissing: 'Backend indisponible — plugin token-stats non chargé',
+      pollRateCustom: 'Taux personnalisé :',
     },
     nl: {
       show_tokens: '🪙 Tokens',
@@ -1258,6 +1318,26 @@
       errCheckHint: 'Controleer: systemctl status token-stats-ledger · het dashboard-proces moet de plugin-backend gemount hebben (herstart na deploy).',
       ledgerOnlyNote: '\n● Alleen in het ledger (sessie verwijderd uit state.db)',
       webPortTitle: 'Web-port van de desktop-pane',
+      // v1.2.0: settings view + backend control section
+      settingsOpen: 'Instellingen',
+      settingsBack: 'Terug naar stats',
+      settingsSort: 'Sessions sorteren op',
+      sort_activity: 'Activiteit',
+      sort_in: 'Input',
+      sort_cached: 'Cache',
+      sort_out: 'Output',
+      sort_cost: 'Kosten',
+      sortDirTip: 'Sorteerrichting',
+      daemonSection: 'Backend-besturing',
+      daemonLast: 'Laatste poll',
+      daemonNext: 'Volgende poll over',
+      daemonNextNow: 'nu',
+      pollTrigger: 'Poll nu',
+      pollTriggerTip: 'Directe daemon-poll aanvragen (effect ≤ 1 s)',
+      pollRate: 'Polling rate',
+      daemonDown: 'Ledger-daemon reageert niet — systemctl status token-stats-ledger controleren',
+      menuBackendMissing: 'Backend niet beschikbaar — token-stats-plugin niet geladen',
+      pollRateCustom: 'Eigen rate:',
     },
     it: {
       show_tokens: '🪙 Tokens',
@@ -1347,6 +1427,26 @@
       errCheckHint: 'Verifica: systemctl status token-stats-ledger · il processo dashboard deve aver montato il plugin backend (riavvio dopo il deploy).',
       ledgerOnlyNote: '\n● Solo nel ledger (sessione eliminata da state.db)',
       webPortTitle: 'Port web della pane desktop',
+      // v1.2.0: settings view + backend control section
+      settingsOpen: 'Impostazioni',
+      settingsBack: 'Torna alle stats',
+      settingsSort: 'Ordina le session per',
+      sort_activity: 'Attività',
+      sort_in: 'Input',
+      sort_cached: 'Cache',
+      sort_out: 'Output',
+      sort_cost: 'Costo',
+      sortDirTip: 'Direzione di ordinamento',
+      daemonSection: 'Controllo backend',
+      daemonLast: 'Ultimo poll',
+      daemonNext: 'Prossimo poll tra',
+      daemonNextNow: 'ora',
+      pollTrigger: 'Poll ora',
+      pollTriggerTip: 'Richiedi un poll immediato del daemon (effetto ≤ 1 s)',
+      pollRate: 'Polling rate',
+      daemonDown: 'Il daemon del ledger non risponde — controllare systemctl status token-stats-ledger',
+      menuBackendMissing: 'Backend non disponibile — plugin token-stats non caricato',
+      pollRateCustom: 'Frequenza personalizzata:',
     },
   }
 
@@ -1535,6 +1635,9 @@
     cost: { dir: 'desc', val: r => r.cost != null ? r.cost : -Infinity },
   }
 
+  // v1.2.0: polling-rate presets for the settings section (pane parity).
+  const RATE_PRESETS = [15, 30, 60, 120, 300]
+
   // ── Column widths (drag-resize, persisted) ──────────────────────────
   // Port of the desktop colWidths atom: percentages, sum 100, both pane
   // tables (summary + session list) read the same state so they stay
@@ -1711,6 +1814,32 @@
 
   // ── Component ───────────────────────────────────────────────────────
 
+  // v1.2.0: backend /health poll for the settings section (interval,
+  // next_poll, ok) — same style as useLedger: dead-guarded async load +
+  // interval, only while the settings view is open (active gate). tick
+  // bumps after a trigger / rate change → immediate refetch. Legacy
+  // backends without the route: fetchJSON throws → { ok: false } → the
+  // section degrades to '—' + the daemonDown hint.
+  function usePluginHealth(active, tick) {
+    const [state, setState] = useState(null) // {ok:true,res} | {ok:false} | null
+    useEffect(() => {
+      if (!active) return
+      let dead = false
+      const load = async () => {
+        try {
+          const res = await fetchJSON('/api/plugins/token-stats/health')
+          if (!dead) setState({ ok: true, res })
+        } catch (e) {
+          if (!dead) setState({ ok: false })
+        }
+      }
+      load()
+      const iv = setInterval(load, 10_000)
+      return () => { dead = true; clearInterval(iv) }
+    }, [active, tick])
+    return state
+  }
+
   function TokenStatsWeb() {
     injectStyle()
     const [range, setRange] = useState('month')
@@ -1722,6 +1851,11 @@
     const [auxOpen, setAuxOpen] = useState(false)
     const [histMetric, setHistMetric] = useState('tokens') // 'tokens' | 'cost'
     const [reload, setReload] = useState(0)
+    // v1.2.0: settings view (pane parity) — flips the body stack for the
+    // settings section; healthTick bumps after a poll trigger / rate
+    // change so usePluginHealth refetches immediately.
+    const [showSettings, setShowSettings] = useState(false)
+    const [healthTick, setHealthTick] = useState(0)
     const [colWidths, setColWidths] = useState(loadColWidths)
     // I18N + currency (v5.0.0): persisted under the SAME localStorage
     // keys the desktop chip uses (token-stats:lang / token-stats:currency)
@@ -1753,6 +1887,39 @@
     const ledgerOk = ledger && ledger.ok
     const histSessions = ledgerOk ? (ledger.res.sessions || []) : []
     const histByModel = ledgerOk ? (ledger.res.model_usage || []) : []
+
+    // v1.2.0: backend control for the settings section — health only
+    // polls while the settings view is open; the countdown ticker (now)
+    // likewise only ticks there. Hooks stay unconditional (repo rule),
+    // the intervals are activity-gated inside the effects.
+    const health = usePluginHealth(showSettings, healthTick)
+    const [now, setNow] = useState(Math.floor(Date.now() / 1000))
+    useEffect(() => {
+      if (!showSettings) return
+      const id = setInterval(() => setNow(Math.floor(Date.now() / 1000)), 1000)
+      return () => clearInterval(id)
+    }, [showSettings])
+    // Clean verbs — the browser can do everything, no desktop-style
+    // POST→GET compat fallback needed here. Route prefix follows the
+    // existing /ledger + /prices + /events fetches (full plugin path).
+    // Fire-and-forget: the healthTick bump refetches /health, the UI
+    // reflects the measured answer, not the assumption.
+    const triggerPollNow = async () => {
+      try {
+        await fetch('/api/plugins/token-stats/poll', { method: 'POST' })
+      } catch (e) { /* backend without the route — health stays the authority */ }
+      setHealthTick(healthTick + 1)
+    }
+    const setPollRate = async (seconds) => {
+      try {
+        await fetch('/api/plugins/token-stats/poll-rate', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ seconds }),
+        })
+      } catch (e) { /* backend without the route — health stays the authority */ }
+      setHealthTick(healthTick + 1)
+    }
 
     // model_usage rows → { [sid]: [modelRows] }
     const modelRowsBySid = {}
@@ -2018,12 +2185,52 @@
           : null)
     }
 
+    // ── v1.2.0 settings helpers (pane parity) ─────────────────────────
+    // Segmented rows reuse the existing .ts-seg/.ts-seg-btn classes —
+    // the web surface ships compiled CSS, so no desktop-style INLINE
+    // accent workaround is needed here.
+    const segBtn = (label, active, onClick, title) => h('button', {
+      type: 'button',
+      className: 'ts-seg-btn' + (active ? ' active' : ''),
+      title: title || undefined,
+      onClick: () => onClick(),
+    }, label)
+    const setHead = (key) => h('div', {
+      className: 'tsq',
+      style: { padding: '0.125rem 0.25rem' },
+    }, t(key))
+    const setSeg = (children) => h('div', {
+      className: 'ts-segrow',
+      style: { justifyContent: 'flex-start' },
+    }, children)
+    // /health derivations for the backend-control section.
+    const hState = health && health.ok ? health.res : null
+    const hInterval = hState && hState.interval ? hState.interval : 15
+    const lastPollStr = hState && hState.last_poll
+      ? new Date(hState.last_poll * 1000).toLocaleTimeString(localeFor(lang))
+      : '—'
+    const nextIn = hState && hState.next_poll
+      ? Math.max(0, Math.round(hState.next_poll - now))
+      : null
+    const daemonDown = !hState || hState.ok === false
+
     // ── Render ────────────────────────────────────────────────────────
     return h('div', { className: 'tsweb', title: `Token Stats ${VERSION} · ${t('webPortTitle')}` },
       // Header + history window selector
       h('div', { className: 'ts-head' },
         h('span', { className: 'ts-title' }, 'Token Stats Ledger'),
         h('div', { className: 'ts-headbtns' },
+          // v1.2.0: view swap in the header — settings shows only the ←
+          // back button; stats keeps the existing controls plus the new
+          // ⚙ opener (pane parity).
+          ...(showSettings
+            ? [h('button', {
+                type: 'button',
+                className: 'tsbtn',
+                title: t('settingsBack'),
+                onClick: () => setShowSettings(false),
+              }, '←')]
+            : [
           ledger && !ledgerOk
             ? h('span', {
                 className: 'ts-note',
@@ -2053,9 +2260,78 @@
               title: t(p.tip),
               onClick: () => setRange(p.key),
             }, p.label)),
+          h('button', {
+            type: 'button',
+            className: 'tsbtn',
+            title: t('settingsOpen'),
+            onClick: () => setShowSettings(true),
+          }, '⚙'),
+              ]),
         ),
       ),
 
+      // v1.2.0: settings section (pane parity) — replaces the stats body
+      // while showSettings is on. Language/currency/region/sort drive the
+      // SAME React states the stats view reads; the backend-control rows
+      // come from the /health hook.
+      showSettings
+        ? h('div', { style: { display: 'flex', flexDirection: 'column', gap: '0.5rem', paddingTop: '0.25rem', paddingBottom: '1rem' } },
+            setHead('menu_language'),
+            setSeg(LANGS.map(l => segBtn(LANG_LABELS[l], lang === l, () => setLang(l)))),
+            setHead('menu_currency'),
+            setSeg([
+              segBtn('€', currency === 'EUR', () => setCurrency('EUR')),
+              segBtn('$', currency === 'USD', () => setCurrency('USD')),
+            ]),
+            setHead('menu_region'),
+            setSeg([
+              segBtn('🌐', region === 'global', () => setRegion('global')),
+              segBtn('EU', region === 'eu', () => setRegion('eu')),
+            ]),
+            setHead('settingsSort'),
+            setSeg([
+              ...Object.keys(SORTS).map(key => segBtn(t('sort_' + key), sortBy === key,
+                () => { setSortBy(key); setSortDir(SORTS[key].dir) })),
+              segBtn(sortDir === 'asc' ? '↑' : '↓', true,
+                () => setSortDir(sortDir === 'asc' ? 'desc' : 'asc'), t('sortDirTip')),
+            ]),
+            setHead('daemonSection'),
+            h('div', { style: { display: 'flex', flexDirection: 'column', gap: '0.25rem', padding: '0 0.25rem' } },
+              h('div', { className: 'ts-chlab', style: { marginBottom: 0 } },
+                h('span', {}, t('daemonLast') + ':'),
+                h('span', { style: { fontVariantNumeric: 'tabular-nums', fontWeight: 500, color: 'var(--tsw-t2)' } },
+                  lastPollStr)),
+              h('div', { className: 'ts-chlab', style: { marginBottom: 0 } },
+                h('span', {}, t('daemonNext') + ':'),
+                h('span', { style: { fontVariantNumeric: 'tabular-nums', fontWeight: 500, color: 'var(--tsw-accent)' } },
+                  nextIn == null ? '—' : (nextIn === 0 ? t('daemonNextNow') : nextIn + ' s'))),
+              h('button', {
+                type: 'button',
+                className: 'tsbtn tint',
+                style: { alignSelf: 'flex-start', border: '1px solid var(--tsw-stroke)', borderRadius: '0.25rem', marginTop: '0.25rem', padding: '0.25rem 0.5rem' },
+                title: t('pollTriggerTip'),
+                onClick: () => { triggerPollNow() },
+              }, '⟳ ' + t('pollTrigger')),
+              daemonDown
+                ? h('div', { className: 'ts-note' }, t('daemonDown'))
+                : null,
+              h('div', { className: 'ts-chlab', style: { marginBottom: 0, marginTop: '0.25rem' } },
+                h('span', {}, t('pollRate') + ':'),
+                h('span', { style: { fontVariantNumeric: 'tabular-nums', color: 'var(--tsw-t4)' } },
+                  hInterval + ' s')),
+              setSeg(RATE_PRESETS.map(sec => segBtn(
+                sec >= 60 ? (sec / 60) + 'm' : sec + 's',
+                hInterval === sec,
+                () => { setPollRate(sec) }))),
+              hInterval !== 15 && !RATE_PRESETS.includes(hInterval)
+                ? h('div', { style: { fontSize: '0.625rem', color: 'var(--tsw-t4)' } },
+                    t('pollRateCustom') + ' ' + hInterval + ' s')
+                : null))
+        : null,
+
+      // Stats body — the elements stay byte-identical, the spread is
+      // gated on the view (v1.2.0).
+      ...(!showSettings ? [
       // Language + currency segmented controls (v5.0.0) — one subtle row
       // below the presets, right-aligned, data-first styling. Persisted
       // write-through; same keys as the desktop chip.
@@ -2473,6 +2749,7 @@
               : null,
             ` · ${windowLabel(range)}`)
         : null,
+      ] : []),
     )
   }
 
