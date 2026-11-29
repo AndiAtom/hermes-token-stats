@@ -2,7 +2,7 @@
  * Token Stats — Hermes Web-Dashboard plugin entry (companion to the
  * desktop plugin.js in AndiAtom/hermes-token-stats).
  *
- * @version v1.1.6
+ * @version v1.2.0
  *
  * Port of the desktop pane design to the web dashboard plugin SDK
  * (window.__HERMES_PLUGIN_SDK__ + window.__HERMES_PLUGINS__.register).
@@ -49,7 +49,7 @@
   const fetchJSON = SDK.fetchJSON
   const h = React.createElement
   const ID = 'token-stats'
-  const VERSION = 'v1.1.6'
+  const VERSION = 'v1.2.0'
 
   // ── Injected stylesheet (namespaced .ts-* classes) ─────────────────
   // Built on theme vars so the active dashboard theme flows through:
@@ -2227,6 +2227,8 @@
             ? [h('button', {
                 type: 'button',
                 className: 'tsbtn',
+                // v1.2.0: sized like the ⚙ opener (Andi 29.11.2026).
+                style: { fontSize: '0.875rem' },
                 title: t('settingsBack'),
                 onClick: () => setShowSettings(false),
               }, '←')]
@@ -2263,6 +2265,9 @@
           h('button', {
             type: 'button',
             className: 'tsbtn',
+            // v1.2.0: bigger than the presets so the opener is easier
+            // to spot (Andi 29.11.2026).
+            style: { fontSize: '0.875rem' },
             title: t('settingsOpen'),
             onClick: () => setShowSettings(true),
           }, '⚙'),
@@ -2332,27 +2337,9 @@
       // Stats body — the elements stay byte-identical, the spread is
       // gated on the view (v1.2.0).
       ...(!showSettings ? [
-      // Language + currency segmented controls (v5.0.0) — one subtle row
-      // below the presets, right-aligned, data-first styling. Persisted
-      // write-through; same keys as the desktop chip.
-      h('div', { className: 'ts-segrow' },
-        h('div', { className: 'ts-seg', title: t('menu_language') },
-          ...LANGS.map(l => h('button', {
-            type: 'button',
-            className: 'ts-seg-btn' + (lang === l ? ' active' : ''),
-            onClick: () => setLang(l),
-          }, LANG_LABELS[l]))),
-        h('div', { className: 'ts-seg', title: t('menu_currency') },
-          h('button', {
-            type: 'button',
-            className: 'ts-seg-btn' + (currency === 'EUR' ? ' active' : ''),
-            onClick: () => setCurrency('EUR'),
-          }, '€'),
-          h('button', {
-            type: 'button',
-            className: 'ts-seg-btn' + (currency === 'USD' ? ' active' : ''),
-            onClick: () => setCurrency('USD'),
-          }, '$'))),
+      // v1.2.0: language/currency controls MOVED to the settings view
+      // (Andi 29.11.2026 — migrated controls leave the stats body). This
+      // was the v5.0.0 header segment row.
 
       // Backend error card (fetch failed entirely — show a retry).
       ledger && !ledgerOk
@@ -2373,30 +2360,12 @@
             h('table', { className: 'tstable' },
               h('tbody', {},
                 h('tr', { className: 'tsq' },
-                  // v5.1.1-web.1: region toggle inline in the summary box,
-                  // directly before the Total label (desktop v5.1.1 parity —
-                  // Andi placement request, header row got crowded).
+                  // v1.2.0: the region toggle moved to the settings view
+                  // (Andi 29.11.2026 — migrated controls leave the stats
+                  // body; v5.1.1-web.1 had put it inline here). Plain
+                  // text label stays — MEASURED 0.00px alignment
+                  // (Playwright, DOM-range).
                   h('td', { style: { width: colWidths[0] + '%' } },
-                    h('span', { className: 'ts-reg' },
-                      h('button', {
-                        type: 'button',
-                        className: 'ts-reg-btn' + (region === 'global' ? ' active' : ''),
-                        title: t('menu_region') + ': global',
-                        onClick: () => setRegion('global'),
-                      }, '🌐'),
-                      h('button', {
-                        type: 'button',
-                        className: 'ts-reg-btn' + (region === 'eu' ? ' active' : ''),
-                        title: t('menu_region') + ': eu',
-                        onClick: () => setRegion('eu'),
-                      }, 'EU')),
-                    // v1.0.0: plain text label stays — MEASURED 0.00px
-                    // alignment here (Playwright, DOM-range). The desktop
-                    // baseline fix (label wrapped in a middle-aligned
-                    // inline-block) is deliberately NOT lockstep-ported:
-                    // on this surface the wrapper pushes the label 0.44px
-                    // DOWN (measured) — the defect is desktop-runtime
-                    // specific, so is the fix.
                     'Total'),
                   h('td', { className: 'ts-num', style: { width: colWidths[1] + '%', fontWeight: 500 } }, fmt(grandInput)),
                   h('td', {

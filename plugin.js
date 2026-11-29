@@ -1,7 +1,7 @@
 /**
  * Token Stats — statusbar chip + pane showing per-session token usage.
  *
- * @version v1.1.6
+ * @version v1.2.0
  *
  * Chip: compact live readout of the focused session. Every metric (tokens,
  * cache, context, cost, calls) is toggleable via a click menu on the chip;
@@ -2150,7 +2150,7 @@ function TokenChip() {
       jsxs('button', {
         type: 'button',
         className: 'inline-flex h-full items-center gap-1.5 px-1.5 text-[0.6875rem] text-(--ui-text-tertiary) tabular-nums cursor-pointer hover:text-(--ui-text-secondary)',
-        title: `Token Stats Ledger v1.1.6 · Click: configure display · drag header edges to resize pane columns${isPersisted ? ' · 📚 Known-Ledger values (monotonic)' : ''}\n\nInput: ${fmtFull(input)} · Cached: ${fmtFull(cached)}${hitPct != null ? ` (${hitPct}%)` : ''} · Output: ${fmtFull(out)} · Total: ${fmtFull(total)}`
+        title: `Token Stats Ledger v1.2.0 · Click: configure display · drag header edges to resize pane columns${isPersisted ? ' · 📚 Known-Ledger values (monotonic)' : ''}\n\nInput: ${fmtFull(input)} · Cached: ${fmtFull(cached)}${hitPct != null ? ` (${hitPct}%)` : ''} · Output: ${fmtFull(out)} · Total: ${fmtFull(total)}`
           + (ctxPct != null && ctxMax > 0 ? `\nContext: ${fmtFull(ctxUsed)} / ${fmtFull(ctxMax)} tokens (${ctxPct}%)` : '')
           + (cost != null ? `\nCost: ${fmtCost(cost)}` : '')
           + (calls > 0 ? `\nAPI calls: ${fmtFull(calls)}` : ''),
@@ -2690,7 +2690,9 @@ function TokenPane() {
               ? [jsx('button', {
                   type: 'button',
                   title: t('settingsBack'),
-                  className: 'text-(--ui-text-quaternary) hover:bg-(--ui-stroke-secondary) hover:text-(--ui-text-secondary) rounded-sm px-1.5 py-0.5 text-[0.625rem] cursor-pointer',
+                  // v1.2.0: sized like the ⚙ opener so the way back reads
+                  // as the same control (Andi 29.11.2026).
+                  className: 'text-(--ui-text-quaternary) hover:bg-(--ui-stroke-secondary) hover:text-(--ui-text-secondary) rounded-sm px-2 py-0.5 text-[0.875rem] cursor-pointer',
                   onClick: () => { paneView.set('stats') },
                   children: '←',
                 }, 'settingsBack')]
@@ -2732,7 +2734,9 @@ function TokenPane() {
             jsx('button', {
               type: 'button',
               title: t('settingsOpen'),
-              className: 'text-(--ui-text-quaternary) hover:bg-(--ui-stroke-secondary) hover:text-(--ui-text-secondary) rounded-sm px-1.5 py-0.5 text-[0.625rem] cursor-pointer',
+              // v1.2.0: bigger than the range presets so the opener is
+              // easier to spot (Andi 29.11.2026).
+              className: 'text-(--ui-text-quaternary) hover:bg-(--ui-stroke-secondary) hover:text-(--ui-text-secondary) rounded-sm px-2 py-0.5 text-[0.875rem] cursor-pointer',
               onClick: () => { paneView.set('settings') },
               children: '⚙',
             }, 'settingsOpen'),
@@ -2747,54 +2751,12 @@ function TokenPane() {
         ? jsx(SettingsView, {})
         : null,
       ...(view === 'stats' ? [
-      // Language + currency toggle row (v5.0.1) — pane-header parity with
-      // the web dashboard. Same atoms as the chip menu (both stay in sync);
-      // segmented buttons with INLINE accent styles (opacity-modified CSS-var
-      // utilities don't paint in the desktop runtime).
-      jsxs('div', {
-        className: 'flex items-center justify-end gap-2 shrink-0',
-        children: [
-          jsx('span', {
-            className: 'text-[0.5625rem] uppercase text-(--ui-text-quaternary)',
-            style: { letterSpacing: '0.05em' },
-            children: t('menu_language') }),
-          jsx('div', {
-            className: 'flex items-center gap-0.5',
-            children: LANGS.map(l => jsx('button', {
-              type: 'button',
-              className: 'px-1.5 py-0.5 rounded-sm text-[0.625rem] cursor-pointer text-center'
-                + (l === paneLang ? ' font-medium' : ' text-(--ui-text-quaternary) hover:text-(--ui-text-secondary)'),
-              style: l === paneLang
-                ? {
-                    background: 'color-mix(in srgb, var(--ui-accent) 25%, transparent)',
-                    color: 'var(--ui-accent)',
-                  }
-                : undefined,
-              title: t('menu_language') + ': ' + LANG_LABELS[l],
-              onClick: () => { setLang(l) },
-              children: LANG_LABELS[l],
-            }, 'lang-' + l)) }),
-          jsx('span', {
-            className: 'text-[0.5625rem] uppercase text-(--ui-text-quaternary)',
-            style: { letterSpacing: '0.05em', marginLeft: '6px' },
-            children: t('menu_currency') }),
-          jsxs('div', {
-            className: 'flex items-center gap-0.5',
-            children: [['EUR', '€'], ['USD', '$']].map(([c, sym]) => jsx('button', {
-              type: 'button',
-              className: 'px-1.5 py-0.5 rounded-sm text-[0.625rem] cursor-pointer text-center'
-                + (c === paneCurrency ? ' font-medium' : ' text-(--ui-text-quaternary) hover:text-(--ui-text-secondary)'),
-              style: c === paneCurrency
-                ? {
-                    background: 'color-mix(in srgb, var(--ui-accent) 25%, transparent)',
-                    color: 'var(--ui-accent)',
-                  }
-                : undefined,
-              title: t('menu_currency') + ': ' + c,
-              onClick: () => { setCurrency(c) },
-              children: sym,
-            }, 'cur-' + c)) }),
-        ] }),
+      // v1.2.0: language/currency controls MOVED to the settings view
+      // (Andi 29.11.2026 — migrated controls leave the stats body). This
+      // was the v5.0.1 pane-header toggle row; same atoms, so the
+      // useValue(LANG/CURRENCY/REGION) hooks in TokenPane stay — they are
+      // the re-render triggers keeping the stats body live when the
+      // settings view flips the atoms.
       // Aggregate summary — aligned to the session table below (same
       // table-fixed column widths), so each value sits over its column.
       jsx('div', {
@@ -2805,50 +2767,15 @@ function TokenPane() {
             jsx('tbody', {
               children: [
                 jsxs('tr', { className: 'text-(--ui-text-quaternary) text-[0.625rem] uppercase', children: [
-                  // v5.1.1: region toggle inline in the summary box,
-                  // directly before the TOTAL label (Andi placement
-                  // request — the header row got crowded). Compact 🌐/EU
-                  // segmented buttons; styles identical to the currency
-                  // buttons, sizing matched to the quaternary label row.
+                  // v1.2.0: the region toggle moved to the settings view
+                  // (Andi 29.11.2026 — migrated controls leave the stats
+                  // body; v5.1.1 had put it inline here). The label keeps
+                  // its middle-aligned inline-block from the v1.0.0
+                  // baseline fix — verified paint path, geometry still
+                  // correct without the buttons.
                   jsxs('td', {
                     style: { width: W[0] + '%' },
                     children: [
-                      jsxs('span', {
-                        className: 'inline-flex items-center gap-0.5 mr-1 align-middle',
-                        children: [['global', '🌐'], ['eu', 'EU']].map(([r, sym]) => jsx('button', {
-                          type: 'button',
-                          className: 'inline-flex items-center justify-center rounded-sm cursor-pointer align-middle'
-                            + (r === paneRegion
-                              ? ' font-medium'
-                              : ' text-(--ui-text-quaternary) hover:text-(--ui-text-secondary)'),
-                          style: {
-                            width: '16px',
-                            height: '14px',
-                            fontSize: '0.5625rem',
-                            lineHeight: '14px',
-                            padding: '0',
-                            ...(r === paneRegion
-                              ? {
-                                  background: 'color-mix(in srgb, var(--ui-accent) 25%, transparent)',
-                                  color: 'var(--ui-accent)',
-                                }
-                              : {}),
-                          },
-                          title: t('menu_region') + ': ' + r,
-                          onClick: () => { setRegion(r) },
-                          children: sym,
-                        }, 'reg-' + r)) }),
-                      // v1.0.0 baseline fix: the label gets its own
-                      // inline-block at the SAME box height as the region
-                      // buttons, middle-aligned like them — by construction
-                      // every element in this cell centers on the cell's
-                      // vertical mid, so the mixed inline content can no
-                      // longer shift the label's baseline relative to the
-                      // pure-text value cells (Andi report: "TOTAL sits
-                      // too high" since v5.1.1 put the buttons in this
-                      // cell). Pure inline styles — paints reliably in
-                      // the desktop runtime where arbitrary utilities
-                      // don't.
                       jsx('span', {
                         style: {
                           display: 'inline-block',
