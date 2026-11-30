@@ -471,7 +471,7 @@ tracks the catalog:
 |---|---|---|---|
 | Mistral (La Plateforme) | `PRICES` (49 entries) | [docs/pricing-mistral.md](docs/pricing-mistral.md) | <https://docs.mistral.ai/inference/pricing> (2026-10-28) |
 | OpenRouter | `PRICES_OPENROUTER` (459 curated) | [docs/pricing-openrouter.md](docs/pricing-openrouter.md) | `openrouter.ai/api/v1/models` (generated 2026-10-04) |
-| OpenCode Console / Go | `PRICES_OPENCODE_GO` (29 models) | [docs/pricing-opencode-go.md](docs/pricing-opencode-go.md) | <https://opencode.ai/console/models> + live API (2026-11-28; re-priced 2026-11-29) |
+| OpenCode Console / Go | `PRICES_OPENCODE_GO` (31 models) | [docs/pricing-opencode-go.md](docs/pricing-opencode-go.md) | <https://opencode.ai/console/models> + live API (2026-11-28; re-priced 2026-11-29; +step-5/+hy4-flash 2026-11-30, v1.2.1) |
 | Nous | `PRICES_PROVIDER.nous` | [docs/pricing-openrouter.md](docs/pricing-openrouter.md) | OpenRouter catalog — Nous publishes no machine-readable list |
 
 > **Your provider is missing?** The catalog tables currently cover Mistral,
