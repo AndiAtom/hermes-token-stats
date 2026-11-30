@@ -492,10 +492,12 @@ tracks the catalog:
 > after v1.2.1):** every release carries a date suffix —
 > `MAJOR.MINOR.PATCH.YYMMDD` (release date, CET, e.g. `v1.3.0.261201`).
 > Positions: **MINOR** = larger feature releases; **PATCH** = smaller
-> functional updates AND bugfix/price updates (a small feature gets its own
-> patch number instead of blocking the next minor). All version markers
-> carry the full four-component number; planned roadmap slots stay
-> dateless until their release sets the date.
+> functional updates (a small feature gets its own patch number instead of
+> blocking the next minor). **Price updates and bugfixes consume NO version
+> number** — they re-release the current core with a fresh date
+> (`v1.2.1.261130` → `v1.2.1.261205`); the date disambiguates the build.
+> All version markers carry the full four-component number; planned roadmap
+> slots stay dateless until their release sets the date.
 
 **v1.0.0 (shipped — the monorepo release)**
 
