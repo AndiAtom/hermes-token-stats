@@ -487,6 +487,15 @@ tracks the catalog:
 > repo, desktop plugin, web entry, backend, releases. The client lines
 > (v4/v5.x) and the former backend repo's line (v0.x) both ended with the
 > v1.0.0 monorepo merge; the old `-web.N` suffix is retired.
+>
+> **Release numbering (decided 2026-11-30, effective with the first release
+> after v1.2.1):** every release carries a date suffix —
+> `MAJOR.MINOR.PATCH.YYMMDD` (release date, CET, e.g. `v1.3.0.261201`).
+> Positions: **MINOR** = larger feature releases; **PATCH** = smaller
+> functional updates AND bugfix/price updates (a small feature gets its own
+> patch number instead of blocking the next minor). All version markers
+> carry the full four-component number; planned roadmap slots stay
+> dateless until their release sets the date.
 
 **v1.0.0 (shipped — the monorepo release)**
 
