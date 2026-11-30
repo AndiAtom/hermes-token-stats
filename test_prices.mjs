@@ -134,11 +134,15 @@ test('opencode-go unknown model stays null (never fabricate)', () => {
   assert.equal(c, null)
 })
 
-test('PRICES_OPENCODE_GO carries the full 29-model catalog', () => {
-  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 29)
+test('PRICES_OPENCODE_GO carries the full 31-model catalog', () => {
+  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 31)
   // spot checks against the Console listing (28.11.2026)
   assert.deepEqual(PRICES_OPENCODE_GO['claude-opus-5-5'], { input: 4, cached: 0.20, output: 20 })
   assert.deepEqual(PRICES_OPENCODE_GO['gpt-5.5-pro'], { input: 30, cached: 30, output: 180 })
+  assert.deepEqual(PRICES_OPENCODE_GO['hy4-flash'], { input: 0.07, cached: 0.003, output: 0.281 })
+  assert.deepEqual(PRICES_OPENCODE_GO['step-5'], { input: 1, cached: 0.10, output: 2.70 })
+  assert.equal(PRICES_OPENCODE_GO['hy4-flash-free'], undefined)
+  assert.equal(PRICES_OPENCODE_GO['step-5-preview'], undefined)
   assert.deepEqual(PRICES_OPENCODE_GO['kimi-k3'], { input: 3, cached: 0.30, output: 15 })
   assert.deepEqual(PRICES_OPENCODE_GO['mistral-large-4'], { input: 0.68, cached: 0.07, output: 2.09 })
 })

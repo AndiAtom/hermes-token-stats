@@ -1,7 +1,7 @@
 /**
  * Token Stats — statusbar chip + pane showing per-session token usage.
  *
- * @version v1.2.0
+ * @version v1.2.1
  *
  * Chip: compact live readout of the focused session. Every metric (tokens,
  * cache, context, cost, calls) is toggleable via a click menu on the chip;
@@ -774,12 +774,14 @@ const PRICES_OPENCODE_GO = {
   'gpt-6-astra': { input: 10, cached: 1, output: 50 },
   'gpt-6-luna': { input: 0.10, cached: 0.01, output: 0.50 },
   'gpt-6.1-sol': { input: 2, cached: 0.10, output: 10 },
+  'hy4-flash': { input: 0.07, cached: 0.003, output: 0.281 },  // API list 30.11.2026, GA of hy4-flash-free; console does not list it yet
   'kimi-k2.7-code': { input: 0.95, cached: 0.19, output: 4 },
   'kimi-k3': { input: 3, cached: 0.30, output: 15 },
   'minimax-m3': { input: 0.30, cached: 0.06, output: 1.20 },
   'mistral-large-4': { input: 0.68, cached: 0.07, output: 2.09 },  // OpenCode listing sits below Mistral GA $0.70/$0.07/$2.10
   'muse-wonder-1.0': { input: 4, cached: 0.20, output: 20 },
   'qwen3.8-flash': { input: 0.15, cached: 0.016, output: 0.47 },
+  'step-5': { input: 1, cached: 0.10, output: 2.70 },  // API list 30.11.2026, GA of step-5-preview (same price); console does not list it yet
 }
 PRICES_PROVIDER['opencode-go'] = PRICES_OPENCODE_GO
 
@@ -2150,7 +2152,7 @@ function TokenChip() {
       jsxs('button', {
         type: 'button',
         className: 'inline-flex h-full items-center gap-1.5 px-1.5 text-[0.6875rem] text-(--ui-text-tertiary) tabular-nums cursor-pointer hover:text-(--ui-text-secondary)',
-        title: `Token Stats Ledger v1.2.0 · Click: configure display · drag header edges to resize pane columns${isPersisted ? ' · 📚 Known-Ledger values (monotonic)' : ''}\n\nInput: ${fmtFull(input)} · Cached: ${fmtFull(cached)}${hitPct != null ? ` (${hitPct}%)` : ''} · Output: ${fmtFull(out)} · Total: ${fmtFull(total)}`
+        title: `Token Stats Ledger v1.2.1 · Click: configure display · drag header edges to resize pane columns${isPersisted ? ' · 📚 Known-Ledger values (monotonic)' : ''}\n\nInput: ${fmtFull(input)} · Cached: ${fmtFull(cached)}${hitPct != null ? ` (${hitPct}%)` : ''} · Output: ${fmtFull(out)} · Total: ${fmtFull(total)}`
           + (ctxPct != null && ctxMax > 0 ? `\nContext: ${fmtFull(ctxUsed)} / ${fmtFull(ctxMax)} tokens (${ctxPct}%)` : '')
           + (cost != null ? `\nCost: ${fmtCost(cost)}` : '')
           + (calls > 0 ? `\nAPI calls: ${fmtFull(calls)}` : ''),

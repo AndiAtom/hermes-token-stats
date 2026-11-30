@@ -1,13 +1,13 @@
 # Pricing — OpenCode Console / Go
 
-- **29 OpenCode Console / Go catalog models** at LIST prices, model IDs
-  verified against the Console docs (2026-11-28). Wired as
+- **31 OpenCode Console / Go catalog models** at LIST prices, model IDs
+  verified against the Go API catalog (last full diff 2026-11-30). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
   too, so legacy provider-less rows price identically.
 
-## Full catalog (29 models — USD list price per 1M tokens)
+## Full catalog (31 models — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -40,6 +40,8 @@
 | Mistral | Mistral Large 4 (`mistral-large-4`)⁴ | 0.68 | 0.07 | 2.09 |
 | Muse | Muse Wonder 1.0 (`muse-wonder-1.0`) | 4 | 0.20 | 20 |
 | Qwen (Alibaba) | Qwen 3.8 Flash (`qwen3.8-flash`) | 0.15 | 0.016 | 0.47 |
+| StepFun | Step 5 (`step-5`)⁵ | 1 | 0.10 | 2.70 |
+| Tencent | Hy4 Flash (`hy4-flash`)⁵ | 0.07 | 0.003 | 0.281 |
 
 ¹ *List price — active 60% launch sale: $0.12/$0.0024/$0.48 (documented in
 the table comments, user-override-able). The API base carries weekday
@@ -48,6 +50,11 @@ off-peak pricing with ×2 peak multipliers — see the off-peak note below.*
 ³ *List price — active 60% launch sale: $0.56/$0.104/$1.76.*
 ⁴ *The OpenCode listing sits below Mistral's own GA price
 ($0.70/$0.07/$2.10).*
+⁵ *New in the 2026-11-30 catalog diff: `step-5` is the GA of
+`step-5-preview` (same price), `hy4-flash` replaces the free tier
+`hy4-flash-free`. Prices taken from the Go API — the Console listing had
+neither model yet (statically built page, lags behind). `hungerg-free`
+left the catalog; it was never in the table.*
 
 ## List prices, sales documented
 
