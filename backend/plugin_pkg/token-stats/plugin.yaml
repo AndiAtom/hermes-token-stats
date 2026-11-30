@@ -1,5 +1,5 @@
 name: token-stats
-version: 1.2.0
+version: 1.2.1
 description: >
     Known-Ledger backend for the token-stats desktop plugin. Serves monotonic
     (compression-safe) token counters from a per-profile ledger DB that is
