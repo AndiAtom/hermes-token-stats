@@ -754,12 +754,16 @@
   //    decision 2026-11-28: conservative, the sale is temporary); the
   //    discounted rates are documented on the entries and can be layered
   //    per-user via prices.json overrides if ever wanted.
-  //    29 catalog models; free-tier / image / audio / embedding models are
-  //    not token-priced on the models page and stay unpriced ('—'). Provider
-  //    key 'opencode-go' matches billing_provider from state.db exactly
+  //    35 table entries (31 paid catalog models + beam-contributor $0 +
+  //    muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias). Known-$0
+  //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
+  //    stays reserved for genuinely unknown prices (Andi decision
+  //    02.12.2026). Provider key 'opencode-go' matches billing_provider
+  //    from state.db exactly
   //    (no prefix matching — provider-less rows fall through to the model-only
   //    glm-5.3 aliases in PRICES).
   const PRICES_OPENCODE_GO = {
+    'beam-contributor': { input: 0, cached: 0, output: 0 },  // contributor/training model (reflection/beam-1.0); API list $0/$0 (01.12.2026) — priced $0 so the UI shows $0.00 instead of unpriced (replaces beam-free)
     'claude-fable-5-1': { input: 10, cached: 0.25, output: 50 },
     'claude-haiku-5-5': { input: 0.10, cached: 0.01, output: 0.50 },
     'claude-opus-5-5': { input: 4, cached: 0.20, output: 20 },
@@ -783,11 +787,14 @@
     'gpt-6-astra': { input: 10, cached: 1, output: 50 },
     'gpt-6-luna': { input: 0.10, cached: 0.01, output: 0.50 },
     'gpt-6.1-sol': { input: 2, cached: 0.10, output: 10 },
+    'hy4': { input: 0.07, cached: 0.003, output: 0.281 },  // ledger-ID alias of hy4-flash — OpenCode billing rows report bare 'hy4' (ledger row observed 02.12.2026)
     'hy4-flash': { input: 0.07, cached: 0.003, output: 0.281 },  // API list 30.11.2026, GA of hy4-flash-free; console does not list it yet
     'kimi-k2.7-code': { input: 0.95, cached: 0.19, output: 4 },
     'kimi-k3': { input: 3, cached: 0.30, output: 15 },
     'minimax-m3': { input: 0.30, cached: 0.06, output: 1.20 },
     'mistral-large-4': { input: 0.68, cached: 0.07, output: 2.09 },  // OpenCode listing sits below Mistral GA $0.70/$0.07/$2.10
+    'muse-spark-1.2-contributor': { input: 0.1, cached: 0.002, output: 0.2 },  // contributor tier (training:true); API list 01.12.2026
+    'muse-spark-1.3-contributor': { input: 0.1, cached: 0.002, output: 0.2 },
     'muse-wonder-1.0': { input: 4, cached: 0.20, output: 20 },
     'qwen3.8-flash': { input: 0.15, cached: 0.016, output: 0.47 },
     'step-5': { input: 1, cached: 0.10, output: 2.70 },  // API list 30.11.2026, GA of step-5-preview (same price); console does not list it yet

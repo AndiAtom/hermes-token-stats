@@ -134,8 +134,10 @@ test('opencode-go unknown model stays null (never fabricate)', () => {
   assert.equal(c, null)
 })
 
-test('PRICES_OPENCODE_GO carries the full 31-model catalog', () => {
-  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 31)
+test('PRICES_OPENCODE_GO carries the full 35-entry catalog', () => {
+  // 31 paid models + beam-contributor ($0) + muse-spark-1.2/1.3-contributor
+  // + 'hy4' ledger-ID alias (02.12.2026 price update)
+  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 35)
   // spot checks against the Console listing (28.11.2026)
   assert.deepEqual(PRICES_OPENCODE_GO['claude-opus-5-5'], { input: 4, cached: 0.20, output: 20 })
   assert.deepEqual(PRICES_OPENCODE_GO['gpt-5.5-pro'], { input: 30, cached: 30, output: 180 })
@@ -145,6 +147,30 @@ test('PRICES_OPENCODE_GO carries the full 31-model catalog', () => {
   assert.equal(PRICES_OPENCODE_GO['step-5-preview'], undefined)
   assert.deepEqual(PRICES_OPENCODE_GO['kimi-k3'], { input: 3, cached: 0.30, output: 15 })
   assert.deepEqual(PRICES_OPENCODE_GO['mistral-large-4'], { input: 0.68, cached: 0.07, output: 2.09 })
+})
+
+test('known-$0 contributor model prices at 0.00, not null (02.12.2026)', () => {
+  // beam-contributor (replaces beam-free, API $0/$0, training:true) —
+  // priced $0 so the UI shows $0.00 instead of the ambiguous '—'.
+  assert.deepEqual(PRICES_OPENCODE_GO['beam-contributor'], { input: 0, cached: 0, output: 0 })
+  assert.equal(PRICES_OPENCODE_GO['beam-free'], undefined)
+  const c = estimateCost({ model: 'beam-contributor', billing_provider: 'opencode-go', input: 500_000, cache_read: 100_000, output: 50_000 })
+  assert.equal(c, 0)
+})
+
+test('muse-spark contributor tiers price at their API rates (02.12.2026)', () => {
+  // NOT free despite the -contributor suffix: 0.1/0.002/0.2 (training:true).
+  assert.deepEqual(PRICES_OPENCODE_GO['muse-spark-1.2-contributor'], { input: 0.1, cached: 0.002, output: 0.2 })
+  assert.deepEqual(PRICES_OPENCODE_GO['muse-spark-1.3-contributor'], { input: 0.1, cached: 0.002, output: 0.2 })
+})
+
+test("'hy4' ledger-ID alias prices like hy4-flash", () => {
+  // OpenCode billing rows report bare 'hy4' (ledger row observed
+  // 02.12.2026) — the alias keeps that row out of the '—' bucket.
+  assert.deepEqual(PRICES_OPENCODE_GO['hy4'], PRICES_OPENCODE_GO['hy4-flash'])
+  const c = estimateCost({ model: 'hy4', billing_provider: 'opencode-go', input: 21_650, cache_read: 256, output: 600 })
+  const expected = (21_650 * 0.07 + 256 * 0.003 + 600 * 0.281) / 1_000_000
+  assert.ok(Math.abs(c - expected) < 1e-12, `got ${c}, expected ${expected}`)
 })
 
 test('glm-5.3-flash model-only alias matches the provider table', () => {

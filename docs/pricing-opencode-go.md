@@ -1,16 +1,23 @@
 # Pricing — OpenCode Console / Go
 
-- **31 OpenCode Console / Go catalog models** at LIST prices, model IDs
-  verified against the Go API catalog (last full diff 2026-11-30). Wired as
+- **31 OpenCode Console / Go catalog models** at LIST prices plus 4 helper
+  entries (`beam-contributor` $0, Muse Spark 1.2/1.3 Contributor tiers,
+  `hy4` ledger-ID alias), model IDs verified against the Go API catalog
+  (last full diff 2026-12-01). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
   too, so legacy provider-less rows price identically.
+- **'—' vs $0.00 policy (Andi decision 2026-12-02):** known-$0 models
+  (contributor / training tiers) ARE priced at 0 — the UI then shows
+  $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
+  misread as "free".
 
-## Full catalog (31 models — USD list price per 1M tokens)
+## Full catalog (35 entries — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
+| Reflection | Beam Contributor (`beam-contributor`)⁶ | 0 | 0 | 0 |
 | Anthropic | Claude Fable 5.1 (`claude-fable-5-1`) | 10 | 0.25 | 50 |
 | | Claude Haiku 5.5 (`claude-haiku-5-5`) | 0.10 | 0.01 | 0.50 |
 | | Claude Opus 5.5 (`claude-opus-5-5`) | 4 | 0.20 | 20 |
@@ -38,10 +45,13 @@
 | | Kimi K3 (`kimi-k3`) | 3 | 0.30 | 15 |
 | MiniMax | MiniMax M3 (`minimax-m3`) | 0.30 | 0.06 | 1.20 |
 | Mistral | Mistral Large 4 (`mistral-large-4`)⁴ | 0.68 | 0.07 | 2.09 |
+| Meta | Muse Spark 1.2 Contributor (`muse-spark-1.2-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
+| | Muse Spark 1.3 Contributor (`muse-spark-1.3-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
 | Muse | Muse Wonder 1.0 (`muse-wonder-1.0`) | 4 | 0.20 | 20 |
 | Qwen (Alibaba) | Qwen 3.8 Flash (`qwen3.8-flash`) | 0.15 | 0.016 | 0.47 |
 | StepFun | Step 5 (`step-5`)⁵ | 1 | 0.10 | 2.70 |
 | Tencent | Hy4 Flash (`hy4-flash`)⁵ | 0.07 | 0.003 | 0.281 |
+| | Hy4 (`hy4`)⁷ — ledger-ID alias of `hy4-flash` | 0.07 | 0.003 | 0.281 |
 
 ¹ *List price — active 60% launch sale: $0.12/$0.0024/$0.48 (documented in
 the table comments, user-override-able). The API base carries weekday
@@ -55,6 +65,16 @@ off-peak pricing with ×2 peak multipliers — see the off-peak note below.*
 `hy4-flash-free`. Prices taken from the Go API — the Console listing had
 neither model yet (statically built page, lags behind). `hungerg-free`
 left the catalog; it was never in the table.*
+⁶ *Added in the 2026-12-02 price update (catalog diff 2026-12-01):
+`beam-contributor` replaces the removed `beam-free` (same $0/$0,
+reflection/beam-1.0 contributor tier, `training: true`) — priced $0 on
+purpose, see the '—' vs $0.00 policy above. The Muse Spark Contributor
+tiers look free by their suffix but are NOT: the Go API lists them at
+$0.10/$0.002/$0.20 with `training: true`. The Console page lists none of
+these three (statically built page, lags behind).*
+⁷ *Ledger-ID alias: OpenCode billing rows report bare `hy4` while the
+catalog ID is `hy4-flash` (ledger row observed 2026-12-02). Without the
+alias that row would sit in the '—' bucket despite known prices.*
 
 ## List prices, sales documented
 
