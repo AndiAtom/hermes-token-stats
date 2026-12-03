@@ -765,6 +765,7 @@ const PRICES_OPENCODE_GO = {
   'gemini-4-argon': { input: 4, cached: 0.20, output: 20 },  // API list 29.11.2026: planned 2x multiplier (from 2026-12-01) pre-rolled into base; console lags at $2/$10
   'glm-5.3': { input: 1.40, cached: 0.26, output: 4.40 },  // list price; active 60% launch sale: $0.56/$0.104/$1.76
   'glm-5.3-flash': { input: 0.15, cached: 0.03, output: 0.50 },
+  'glm-5.4': { input: 1.40, cached: 0.26, output: 4.40 },  // API list 03.12.2026 (same as GLM-5.3); console does not list it yet — data page shows $1.20/$4.18 (observed, not Go list)
   'grok-4.7': { input: 2, cached: 0.50, output: 6 },
   'grok-build-0.1': { input: 1, cached: 0.20, output: 2 },
   'gpt-5.3-codex': { input: 1.75, cached: 0.175, output: 14 },

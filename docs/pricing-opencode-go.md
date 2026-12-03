@@ -1,9 +1,9 @@
 # Pricing — OpenCode Console / Go
 
-- **31 OpenCode Console / Go catalog models** at LIST prices plus 4 helper
+- **32 OpenCode Console / Go catalog models** at LIST prices plus 4 helper
   entries (`beam-contributor` $0, Muse Spark 1.2/1.3 Contributor tiers,
   `hy4` ledger-ID alias), model IDs verified against the Go API catalog
-  (last full diff 2026-12-01). Wired as
+  (last full diff 2026-12-03). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
@@ -13,7 +13,7 @@
   $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
   misread as "free".
 
-## Full catalog (35 entries — USD list price per 1M tokens)
+## Full catalog (36 entries — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -29,6 +29,7 @@
 | | Gemini 4 Argon (`gemini-4-argon`)² | 4 | 0.20 | 20 |
 | Z.ai | GLM 5.3 (`glm-5.3`)³ | 1.40 | 0.26 | 4.40 |
 | | GLM 5.3 Flash (`glm-5.3-flash`) | 0.15 | 0.03 | 0.50 |
+| | GLM 5.4 (`glm-5.4`)⁸ | 1.40 | 0.26 | 4.40 |
 | xAI | Grok 4.7 (`grok-4.7`) | 2 | 0.50 | 6 |
 | | Grok Build 0.1 (`grok-build-0.1`) | 1 | 0.20 | 2 |
 | OpenAI | GPT-5.3 Codex (`gpt-5.3-codex`) | 1.75 | 0.175 | 14 |
@@ -75,6 +76,12 @@ these three (statically built page, lags behind).*
 ⁷ *Ledger-ID alias: OpenCode billing rows report bare `hy4` while the
 catalog ID is `hy4-flash` (ledger row observed 2026-12-02). Without the
 alias that row would sit in the '—' bucket despite known prices.*
+⁸ *New in the 2026-12-03 catalog diff (GA day). The Go API lists it at
+GLM-5.3's prices ($1.40/$0.26/$4.40, no multiplier). The Console listing
+doesn't carry it yet (statically built page, lags behind); the OpenCode
+Data page shows $1.20/$4.18 — observed usage cost, not the Go list price.
+Table follows the API. `open_weights: false` (unlike 5.3), multimodal
+(text/image/pdf input), 1M context.*
 
 ## List prices, sales documented
 
