@@ -230,6 +230,26 @@ running the dashboard.
 | `--doctor` | environment check only, installs nothing |
 | `--no-daemon` | backend routes + web entry, but no systemd daemon |
 
+### Environment knobs (security-relevant, v1.2.2)
+
+| Env | Default | Effect |
+|---|---|---|
+| `REPO_REF` | `main` | piped-install clone ref. **Pin a release tag** (e.g. `REPO_REF=v1.2.2.<date>`) so the curl one-liner clones a reviewed revision instead of a moving `main` |
+| `DASHBOARD_HOST` | previous bind, else `127.0.0.1` | bind address for the installer's dashboard relaunch. The relaunch inherits the previously listening process's bind (an existing `0.0.0.0` dashboard stays public — no silent exposure change); only a FRESH start defaults to loopback. Set `0.0.0.0` to expose explicitly |
+| `DASHBOARD_PORT` | `9119` | digits-only (validated); drives the restart port probe and smoke check |
+| `LEDGER_INTERVAL` | `15` | daemon poll seconds, clamped to 5–3600 |
+
+> **Security note (v1.2.2):** the state-changing control routes
+> (`/poll`, `/poll-rate`) accept GET deliberately — the desktop host's
+> `ctx.rest` verb support is unverified (the web entry itself uses proper
+> POST/PUT). On a standard Hermes deployment the gateway answers
+> **401 without a session** for `/api/plugins/token-stats/*`, so these
+> mutations are session-gated in practice; the installer's dashboard
+> relaunch keeps the inherited or loopback bind (see `DASHBOARD_HOST`
+> above). The profile parameter of the ledger read routes is validated
+> against the profiles under the ledger base — traversal (`../..`) and
+> absolute paths are rejected with 404.
+
 > The desktop app loads plugins from ITS OWN disk — installing on a remote
 > gateway host does nothing for a desktop running on another machine;
 > install the client part on the desktop's machine, the backend on the
