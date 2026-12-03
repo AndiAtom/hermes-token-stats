@@ -23,6 +23,7 @@ import datetime
 import glob
 import os
 import sqlite3
+import sys
 
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse
@@ -388,14 +389,17 @@ async def ledger(days: int = 30, since: float = 0, until: float = 0,
 @router.get("/events")
 async def events(session_id: str, limit: int = 50, profile: str = "default"):
     """Anomaly history (decrease/removed/reappeared) per session."""
-    path = os.path.join(LEDGER_BASE, profile, "ledger.db")
-    if not os.path.exists(path):
+    # Profil-Allowlist VOR dem Pfadbau (Security-Batch C1): Muster von
+    # /ledger — Traversal- oder absolute Profile bauen nie einen DB-Pfad
+    # (der alte exist-Check öffnete fremde ledger.db außerhalb LEDGER_BASE).
+    if profile not in available_profiles():
         from fastapi import HTTPException
         raise HTTPException(
             status_code=404,
             detail={"error": f"profile '{profile}' not found",
                     "available": available_profiles()},
         )
+    path = os.path.join(LEDGER_BASE, profile, "ledger.db")
     conn = _ro(path)
     try:
         return {"events": [dict(r) for r in conn.execute(
@@ -468,6 +472,16 @@ async def put_prices(request: dict):
     import json
     prices = request.get("prices") if isinstance(request, dict) else None
     provider_prices = request.get("providerPrices") if isinstance(request, dict) else None
+    # Entry-Cap am Handler-Anfang (Security-Batch C3): der Store bleibt
+    # bounded — 500 Einträge über beide Tabellen, darüber 413 ohne dass
+    # der Store je berührt wird. Nicht-dict-Provider-Tabellen zählen als
+    # 0 (der Handler-Loop verwirft sie ohnehin, sie erreichen nie den
+    # Store).
+    total = len(prices or {}) + sum(
+        len(t) for t in (provider_prices or {}).values() if isinstance(t, dict))
+    if total > 500:
+        return JSONResponse(status_code=413, content={
+            "ok": False, "error": "price override store limit is 500 entries"})
     clean = {}
     clean_provider = {}
     rejected = []
@@ -507,7 +521,12 @@ async def put_prices(request: dict):
         "applied": len(clean),
         "appliedProvider": sum(len(t) for t in clean_provider.values()),
         "rejected": rejected,
-        "stored": payload,
+        # Kein Full-Payload-Echo mehr (Security-Batch C3): 'stored' trägt
+        # Counts statt Inhalt — kein Client konsumiert das Feld (grep über
+        # plugin.js/web-entry.js), und der Echo vergrößerte unbegrenzt
+        # Antworten proportional zum Cap.
+        "stored": {"prices": len(clean),
+                   "providerPrices": sum(len(t) for t in clean_provider.values())},
     })
 
 
@@ -524,10 +543,17 @@ async def health(profile: str = "default"):
     instead of a hard 120 s — at rate 300 a hard 120 s would be a
     permanent false alarm.
     """
+    # Profil-Allowlist VOR dem Pfadbau (Security-Batch C1): unbekannte
+    # Profile antworten den /ledger-404 statt 200/ok=False — der ok=False-
+    # Zweig war ein Pfad-Orakel und öffnete fremde DBs (rows-Disclosure).
+    if profile not in available_profiles():
+        from fastapi import HTTPException
+        raise HTTPException(
+            status_code=404,
+            detail={"error": f"profile '{profile}' not found",
+                    "available": available_profiles()},
+        )
     path = os.path.join(LEDGER_BASE, profile, "ledger.db")
-    if not os.path.exists(path):
-        return {"ok": False, "profile": profile,
-                "available": available_profiles()}
     import time as _time
     conn = _ro(path)
     try:
@@ -569,7 +595,12 @@ async def trigger_poll():
         open(POLL_NOW_PATH, "a").close()  # create-or-noop: presence IS the signal
         return {"ok": True, "triggered": True, "interval": _effective_interval()}
     except OSError as e:
-        return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
+        # Details nur serverseitig (Security-Batch C2): str(e) trägt Pfad
+        # und errno — das Log bekommt den Fehler, der Body nur das Faktum.
+        print(f"[token-stats] /poll trigger write failed: {e}",
+              file=sys.stderr, flush=True)
+        return JSONResponse(status_code=500, content={
+            "ok": False, "error": "daemon control write failed"})
 
 
 @router.api_route("/poll-rate", methods=["GET", "PUT", "POST"])
@@ -597,5 +628,10 @@ async def poll_rate(seconds: int = None, request: Request = None):
             f.write(str(seconds))
         os.replace(tmp, POLL_INTERVAL_PATH)  # atomic swap
     except OSError as e:
-        return JSONResponse(status_code=500, content={"ok": False, "error": str(e)})
+        # Details nur serverseitig (Security-Batch C2): str(e) trägt Pfad
+        # und errno — das Log bekommt den Fehler, der Body nur das Faktum.
+        print(f"[token-stats] /poll-rate write failed: {e}",
+              file=sys.stderr, flush=True)
+        return JSONResponse(status_code=500, content={
+            "ok": False, "error": "daemon control write failed"})
     return {"ok": True, "interval": seconds, "range": [RATE_MIN, RATE_MAX]}

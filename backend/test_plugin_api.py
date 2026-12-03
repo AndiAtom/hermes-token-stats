@@ -13,6 +13,7 @@ import sqlite3
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 REPO = os.path.dirname(os.path.abspath(__file__))
 PKG = os.path.join(REPO, "plugin_pkg", "token-stats", "dashboard")
@@ -124,6 +125,11 @@ class TestPluginApi(unittest.TestCase):
         # import AFTER the ENV is set — LEDGER_BASE is read at import time
         import plugin_api
         cls.plugin_api = plugin_api
+        # Security-Batch C1: /tokenstats-Backend im selben ENV-Overlay —
+        # es liest LEDGER_BASE ebenfalls zur Importzeit.
+        sys.path.insert(0, os.path.join(REPO, "plugin_pkg"))
+        import tokenstats
+        cls.tokenstats = tokenstats
         from fastapi import FastAPI
         from fastapi.testclient import TestClient
         app = FastAPI()
@@ -156,12 +162,13 @@ class TestPluginApi(unittest.TestCase):
         assert r.json() == {"profiles": ["default"]}
 
     def test_health_no_db(self):
-        # base exists but no ledger.db for profile 'empty'
+        # Security-Batch C1: Profil ohne ledger.db antwortet jetzt den
+        # /ledger-404 statt 200/ok=False — Allowlist-Form, kein Pfad-Orakel.
         r = self.client.get(
             "/api/plugins/token-stats/health?profile=empty")
-        assert r.status_code == 200
-        j = r.json()
-        assert j["ok"] is False and "available" in j
+        assert r.status_code == 404, r.status_code
+        j = r.json()["detail"]
+        assert "not found" in j["error"] and "available" in j
 
     def test_health_heartbeat_source(self):
         # v0.5.0: heartbeat in ledger_meta wins over MAX(last_poll) —
@@ -601,6 +608,166 @@ class TestPluginApi(unittest.TestCase):
             r = self.client.put("/api/plugins/token-stats/poll-rate",
                                 json={"seconds": bad})
             assert r.status_code == 422, (bad, r.status_code)
+
+    # ── Security-Batch C1: Profil-Allowlist (#11, #13) ────────────────
+
+    def _sneaky_db(self):
+        # Angriffsziel: ECHTE fremde ledger.db außerhalb LEDGER_BASE —
+        # vor dem Fix über profile=../sneaky lesbar (Path-Traversal).
+        # Idempotent: die Traversal-Tests teilen sich das Ziel (Klassen-
+        # Env, alphabetische Testreihenfolge), der zweite Anlauf darf
+        # nicht am UNIQUE-Key scheitern oder ein Lock hinterlassen.
+        d = os.path.join(self.env.tmp, "sneaky")
+        db_path = os.path.join(d, "ledger.db")
+        if os.path.exists(db_path):
+            return d
+        os.makedirs(d, exist_ok=True)
+        db = sqlite3.connect(db_path)
+        try:
+            with open(os.path.join(REPO, "ledger", "schema.sql")) as f:
+                db.executescript(f.read())
+            db.execute(
+                "INSERT INTO ledger_rows (session_id, model, known_in, "
+                "first_seen, last_poll) VALUES ('s1', 'm', 42, 1000.0, 1000.0)")
+            db.execute(
+                "INSERT INTO ledger_events (session_id, ts, kind, counter, "
+                "last_db, db_now) VALUES ('s1', 1234.0, 'decrease', 'in', 100, 40)")
+            db.commit()
+        finally:
+            db.close()
+        return d
+
+    def test_events_profile_traversal_404(self):
+        # Security-Batch C1: ../sneaky mit ECHTER ledger.db — vor dem Fix
+        # hätte der Handler die fremde DB geöffnet (200 + fremde Events).
+        self._sneaky_db()
+        r = self.client.get(
+            "/api/plugins/token-stats/events?session_id=s1&profile=../sneaky")
+        assert r.status_code == 404, (r.status_code, r.text)
+        j = r.json()["detail"]
+        assert "not found" in j["error"] and "available" in j
+
+    def test_events_profile_absolute_path_404(self):
+        # os.path.join mit absoluter Komponente resetted den Basename —
+        # auch absolute Pfade dürfen also nie einen DB-Pfad bauen.
+        self._sneaky_db()
+        r = self.client.get(
+            "/api/plugins/token-stats/events?session_id=s1"
+            f"&profile={os.path.join(self.env.tmp, 'sneaky')}")
+        assert r.status_code == 404, (r.status_code, r.text)
+
+    def test_health_profile_traversal_404(self):
+        # Security-Batch C1: /health öffnete fremde DBs (rows-Disclosure)
+        # — jetzt derselbe 404 wie /ledger.
+        self._sneaky_db()
+        r = self.client.get(
+            "/api/plugins/token-stats/health?profile=../sneaky")
+        assert r.status_code == 404, (r.status_code, r.text)
+        assert "available" in r.json()["detail"]
+
+    def test_tokenstats_render_unknown_profile_no_path_echo(self):
+        # Security-Batch C1: unbekannte Profile erreichen den Pfadbau nie
+        # — die CLI-Reply nennt nur bekannte Profile, statt den früheren
+        # 'expected: {path}'-Pfad (LEDGER_BASE/../..) zu echoen.
+        self.env.seed([{"sid": "s1", "known_in": 1}])
+        out = self.tokenstats._render("7d", False, "../../etc")
+        assert "no ledger for profile '../../etc'" in out
+        assert "known profiles: default" in out, out
+        assert "expected:" not in out, out
+        assert self.env.base not in out, out
+
+    def test_tokenstats_render_session_unknown_profile_no_path_echo(self):
+        self.env.seed([{"sid": "s1", "known_in": 1}])
+        out = self.tokenstats._render_session("s1", False, "/abs/escape")
+        assert "no ledger for profile '/abs/escape'" in out
+        assert "expected:" not in out, out
+        assert self.env.base not in out, out
+
+    def test_tokenstats_render_known_profile_data(self):
+        # Regression (kein RED gegen den Alt-Code, gleich grün): ein
+        # echtes Profil aus der Allowlist liefert weiterhin Daten.
+        self.env.seed([{"sid": "s1", "known_in": 100}])
+        out = self.tokenstats._render("all", False, "default")
+        assert "no ledger for profile" not in out
+        assert "(profile: default)" in out
+        assert "api calls" in out
+
+    # ── Security-Batch C2: generische 500er, Daemon-Control (#22) ─────
+
+    def test_poll_oserror_generic_500(self):
+        # OSError geht serverseitig ins stderr-Log; der HTTP-Body bleibt
+        # generisch — kein str(e), kein Pfad, kein errno.
+        with mock.patch.object(
+                self.plugin_api.os, "makedirs",
+                side_effect=OSError(13, "Permission denied",
+                                    "/root/token-stats-ledger")):
+            r = self.client.post("/api/plugins/token-stats/poll")
+        assert r.status_code == 500, (r.status_code, r.text)
+        assert r.json() == {"ok": False, "error": "daemon control write failed"}
+        assert "/root" not in r.text and "Permission" not in r.text
+
+    def test_poll_rate_oserror_generic_500(self):
+        with mock.patch.object(
+                self.plugin_api.os, "makedirs",
+                side_effect=OSError(13, "Permission denied",
+                                    "/root/token-stats-ledger")):
+            r = self.client.put("/api/plugins/token-stats/poll-rate",
+                                json={"seconds": 42})
+        assert r.status_code == 500, (r.status_code, r.text)
+        assert r.json() == {"ok": False, "error": "daemon control write failed"}
+        assert "/root" not in r.text
+
+    # ── Security-Batch C3: PUT /prices Entry-Cap + Counts (#20) ──────
+
+    def _cap_payload(self, n_model, n_provider=0):
+        prices = {f"cap-model-{i}": {"input": 1} for i in range(n_model)}
+        provider = ({"capprov": {f"cap-model-{i}": {"input": 1}
+                                for i in range(n_provider)}}
+                    if n_provider else {})
+        return {"prices": prices, "providerPrices": provider}
+
+    def test_prices_put_rejects_oversized_payload(self):
+        # 501 Entries übersteigen den Store-Limit (500) → 413, ohne dass
+        # der Store je berührt wird.
+        r0 = self.client.put("/api/plugins/token-stats/prices", json={
+            "prices": {"marker-model": {"input": 1}}})
+        assert r0.status_code == 200
+        r = self.client.put("/api/plugins/token-stats/prices",
+                            json=self._cap_payload(501))
+        assert r.status_code == 413, (r.status_code, r.text)
+        j = r.json()
+        assert j["ok"] is False and "500" in j["error"]
+        g = self.client.get("/api/plugins/token-stats/prices").json()
+        assert list(g["prices"]) == ["marker-model"]  # Store unverändert
+
+    def test_prices_put_cap_counts_both_tables(self):
+        # Der Cap gilt über prices + providerPrices ZUSAMMEN: 250 + 251.
+        self.client.put("/api/plugins/token-stats/prices", json={
+            "prices": {"marker-model": {"input": 1}}})
+        r = self.client.put("/api/plugins/token-stats/prices",
+                            json=self._cap_payload(250, 251))
+        assert r.status_code == 413, (r.status_code, r.text)
+        g = self.client.get("/api/plugins/token-stats/prices").json()
+        assert list(g["prices"]) == ["marker-model"]
+
+    def test_prices_put_cap_boundary_500_ok(self):
+        # Grenzwert (Regression, gegen den Alt-Code ebenso grün): genau
+        # 500 ist erlaubt — der Cap darf nicht zu streng greifen.
+        r = self.client.put("/api/plugins/token-stats/prices",
+                            json=self._cap_payload(400, 100))
+        assert r.status_code == 200, (r.status_code, r.text)
+        j = r.json()
+        assert j["ok"] is True and j["applied"] == 400
+        assert j["appliedProvider"] == 100
+
+    def test_prices_put_stored_counts_not_echo(self):
+        # 'stored' ist kein Full-Payload-Echo mehr, sondern Counts
+        # (grep-Befund: kein Client konsumiert das Feld).
+        r = self.client.put("/api/plugins/token-stats/prices", json={
+            "prices": {"m-a": {"input": 1}, "m-b": {"input": 2}},
+            "providerPrices": {"prov": {"m-c": {"input": 3}}}})
+        j = r.json()
+        assert j["stored"] == {"prices": 2, "providerPrices": 1}, j
 
 
 if __name__ == "__main__":

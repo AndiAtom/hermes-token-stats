@@ -31,6 +31,7 @@ from the total (marked ``≈``) instead of contributing a fabricated number.
 from __future__ import annotations
 
 import datetime
+import glob
 import logging
 import os
 import sqlite3
@@ -268,6 +269,29 @@ def _ledger_path(profile: str) -> str:
     return os.path.join(LEDGER_BASE, profile, "ledger.db")
 
 
+def _known_profile(profile: str) -> bool:
+    """Allowlist (Security-Batch C1): ein Profil ist nur der Basename
+    eines Verzeichnisses DIREKT unter LEDGER_BASE mit ledger.db. Alles
+    andere — ``../..``, absolute Pfade — ist kein Profil und baut nie
+    einen Pfad außerhalb LEDGER_BASE."""
+    return profile in {
+        os.path.basename(os.path.dirname(d))
+        for d in glob.glob(os.path.join(LEDGER_BASE, "*", "ledger.db"))
+    }
+
+
+def _no_ledger_reply(profile: str) -> str:
+    """Antwort für Profile außerhalb der Allowlist (Security-Batch C1):
+    bekannte Profile auflisten statt einen konstruierten Pfad zu echoen —
+    die frühere ``expected: {path}``-Zeile war ein Pfad-Orakel."""
+    others = _profiles()
+    hint = f"\n  known profiles: {', '.join(others)}" if others else ""
+    return (
+        f"Token Stats: no ledger for profile '{profile}'.{hint}\n"
+        "  install the ledger daemon first (backend/install.sh), or set LEDGER_BASE."
+    )
+
+
 def _profiles() -> list[str]:
     if not os.path.isdir(LEDGER_BASE):
         return []
@@ -415,15 +439,12 @@ def _session_activity() -> dict:
 
 def _render(window: str, want_models: bool, profile: str,
             want_cost_sort: bool = False) -> str:
+    # Profil-Allowlist vor dem Pfadbau (Security-Batch C1): unbekannte
+    # Profile erreichen _ledger_path nie — die Reply nennt nur bekannte
+    # Profile statt den früheren 'expected: {path}'-Pfad zu echoen.
+    if not _known_profile(profile):
+        return _no_ledger_reply(profile)
     path = _ledger_path(profile)
-    if not os.path.exists(path):
-        others = _profiles()
-        hint = f"\n  known profiles: {', '.join(others)}" if others else ""
-        return (
-            f"Token Stats: no ledger for profile '{profile}'.\n"
-            f"  expected: {path}{hint}\n"
-            "  install the ledger daemon first (backend/install.sh), or set LEDGER_BASE."
-        )
 
     conn = _connect(path)
     if conn is None:
@@ -549,15 +570,11 @@ def _render_session(session_id: str, want_models: bool, profile: str) -> str:
             "  /tokenstats session needs the session it is typed in.\n"
             "  Aggregate windows work everywhere: try /tokenstats 7d"
         )
+    # Profil-Allowlist vor dem Pfadbau (Security-Batch C1): gleiche Form
+    # wie _render — unbekannte Profile bauen nie einen Pfad.
+    if not _known_profile(profile):
+        return _no_ledger_reply(profile)
     path = _ledger_path(profile)
-    if not os.path.exists(path):
-        others = _profiles()
-        hint = f"\n  known profiles: {', '.join(others)}" if others else ""
-        return (
-            f"Token Stats: no ledger for profile '{profile}'.\n"
-            f"  expected: {path}{hint}\n"
-            "  install the ledger daemon first (backend/install.sh), or set LEDGER_BASE."
-        )
     conn = _connect(path)
     if conn is None:
         return f"Token Stats: ledger at {path} is unreadable (permissions?)."
