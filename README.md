@@ -605,6 +605,49 @@ contribution, the first external one to this repo.
   `ctx.rest` verb support is unverified, the web entry uses proper
   POST/PUT.
 
+**v1.2.2 (shipped)** — security hardening batch (external security scan of
+commit `326a488`, 23 findings triaged: fixed / accepted)
+
+- **Ledger daemon sandboxed:** the systemd unit now runs with
+  `NoNewPrivileges`, `ProtectSystem=strict` + `ReadWritePaths` (the only
+  writable path is the ledger base), `ProtectHome=read-only`,
+  `PrivateTmp` and `AF_UNIX`-only address families. The installer
+  templates `ReadWritePaths` from the effective `LEDGER_BASE`.
+- **Robust ingestion & discovery:** malformed `LEDGER_INTERVAL` clamps
+  to 5–3600 s like the file channel; NULL/non-numeric state.db values
+  are coerced at the ingestion boundary; one failing profile no longer
+  freezes the profiles polled after it; a planted
+  `profiles/default/state.db` can no longer capture the reserved
+  `default` profile; the read-only state.db open uses a plain connect +
+  `PRAGMA query_only` instead of an interpolated `file:` URI (no
+  `?`/`#` URI-parsing defeat); `STATE_DB_OVERRIDE` is validated
+  (charset/absolute/no URI specials) with a discovery fallback; a
+  hostile `poll_now` entry type logs instead of crash-looping the daemon.
+- **Installer hardening:** the config validation passes paths as argv
+  instead of interpolating them into `python -c` literals; unit
+  templating escapes sed metacharacters and gates path charsets; the
+  dashboard relaunch **inherits the previously listening process's bind**
+  (fresh starts default to loopback — see `DASHBOARD_HOST` env knob
+  below); `DASHBOARD_PORT` is digits-only and the restart kill is scoped
+  to `hermes`-named listeners; the piped bootstrap clones `REPO_REF`
+  (pin a release tag); the macOS LaunchAgent label is charset-gated and
+  XML-escaped.
+- **Ledger routes contained:** `/events`, `/health` and `/tokenstats`
+  validate the profile against the LEDGER_BASE allowlist before building
+  any path (traversal and absolute profiles 404 instead of opening
+  arbitrary `ledger.db` files); `/poll` and `/poll-rate` no longer echo
+  raw OSError strings; `PUT /prices` caps the store at 500 entries
+  (413) and echoes counts instead of the full payload.
+- **Price generator hardened:** OpenRouter catalog ids are validated
+  against a slug charset (quotes/backslashes would break out of the
+  generated JS string literal) and malformed catalog entries skip
+  instead of aborting the regeneration.
+- **Accepted (documented):** the dual-verb GET mutations on `/poll` and
+  `/poll-rate` (session-gated by the gateway's 401 on the token-stats
+  namespace) and the host-path tooltips in the archived plugin versions
+  (a history rewrite would trade a cosmetic finding for destructive
+  history surgery).
+
 **v1.3.0 (planned)** — scope: consumer tracking + the native "hermes proxy"
 
 - **hermes-proxy integration:** `hermes proxy` (local OpenAI-compatible

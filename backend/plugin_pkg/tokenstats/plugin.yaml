@@ -1,5 +1,5 @@
 name: tokenstats
-version: 1.2.1.261202
+version: 1.2.2.261203
 description: "/tokenstats slash command — token totals and cost from the token-stats known ledger (read-only)."
 author: Thorballer
 kind: standalone
