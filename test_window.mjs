@@ -202,12 +202,14 @@ test('setMonthStart: in-range writes through, out-of-range is a no-op', () => {
 
 // ── i18n surface parity for the new keys ──────────────────────────────
 
-test('settingsCycle/cycleStartTip exist in all 5 languages on BOTH surfaces', () => {
+test('settingsCycle/cycleStartTip/cycleStartWhy exist in all 5 languages on BOTH surfaces', () => {
   for (const [name, src] of [['desktop', pluginSrc], ['web', webSrc]]) {
     assert.equal((src.match(/settingsCycle:/g) || []).length, 5,
       `${name}: settingsCycle × 5 languages`)
     assert.equal((src.match(/cycleStartTip:/g) || []).length, 5,
       `${name}: cycleStartTip × 5 languages`)
+    assert.equal((src.match(/cycleStartWhy:/g) || []).length, 5,
+      `${name}: cycleStartWhy × 5 languages`)
     // the stale "from the 1st" month tip must be gone everywhere
     assert.ok(!/range_tip_month: '(Current month|Laufender Monat|Mois en cours|Lopende maand|Mese corrente)/.test(src),
       `${name}: range_tip_month must describe the configurable cycle`)
