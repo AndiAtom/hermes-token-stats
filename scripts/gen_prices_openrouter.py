@@ -22,6 +22,7 @@ Nutzung:
 """
 
 import json
+import re
 import sys
 import urllib.request
 from datetime import datetime, timezone
@@ -41,8 +42,17 @@ def curate(models):
             continue
         if "text" not in (arch.get("output_modalities") or []):
             continue
+        # Security-Batch D (#18): ein kaputtes expiration_date oder fehlende
+        # id darf den GESAMTEN Lauf nicht abbrechen — Skip statt Abort,
+        # gleicher Guard-Stil wie bei den Pricing-Floats.
         exp = m.get("expiration_date")
-        if exp and datetime.fromisoformat(exp.replace("Z", "+00:00")).timestamp() < now:
+        try:
+            expired = bool(exp and datetime.fromisoformat(
+                exp.replace("Z", "+00:00")).timestamp() < now)
+        except (TypeError, ValueError, AttributeError):
+            # AttributeError: exp ist kein String (Live-Katalog-Sonderfall)
+            continue
+        if expired:
             continue
         p = m.get("pricing") or {}
         try:
@@ -55,8 +65,19 @@ def curate(models):
             continue
         if not (prompt > 0 and completion > 0) and not (prompt == 0 and completion == 0):
             continue
+        mid = m.get("id")
+        # Security-Batch D (#4): die id wird unverändert in ein
+        # Single-quoted-JS-String-Literal interpoliert (render) — ein Quote
+        # oder Backslash im Remote-Wert bricht das Literal auf und wird zu
+        # ausgeführtem JS. Slug-Charset inkl. ':' (OR-Batch-/Free-Varianten
+        # wie 'model:batch' sind reale Katalog-IDs — ohne ':' wären 128
+        # legitime Rows weg, A/B-gegen-HEAD belegt); alles, was ein JS-Literal
+        # brechen könnte (' , \, Whitespace, Control-Chars), ist raus. '~' ist
+        # ein reales Katalog-Präfix ('~anthropic/claude-sonnet-latest').
+        if not isinstance(mid, str) or not re.fullmatch(r"[~A-Za-z0-9._:+/-]+", mid):
+            continue
         out.append({
-            "id": m["id"],
+            "id": mid,
             "input": prompt * 1_000_000,
             "cached": cache_read * 1_000_000,
             "output": completion * 1_000_000,
