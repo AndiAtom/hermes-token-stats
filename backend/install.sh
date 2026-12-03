@@ -49,9 +49,14 @@
 #                    systemd) and exit — install nothing
 #   HERMES_LIB       Hermes install root   (default /usr/local/lib/hermes-agent)
 #   HERMES_HOME      Hermes home            (default ~/.hermes)
-#   DASHBOARD_PORT   dashboard port        (default 9119)
+#   DASHBOARD_PORT   dashboard port        (default 9119; digits only)
+#   DASHBOARD_HOST   dashboard bind host — Security-Batch B4: leer = Bind des
+#                    laufenden Listeners erben, frischer Start = 127.0.0.1;
+#                    0.0.0.0 = bewusste LAN-Exposition (Operator-Wahl)
 #   INSTALL_DIR      curl-mode clone target (default ~/.hermes-token-stats)
 #   REPO_URL         curl-mode clone source (default this repo on GitHub)
+#   REPO_REF         curl-mode clone ref    (Security-Batch B6: default main;
+#                    pin einen Release-Tag, z.B. REPO_REF=v1.2.1.261202)
 set -euo pipefail
 
 # ── curl | bash bootstrap ─────────────────────────────────────────────
@@ -61,15 +66,22 @@ set -euo pipefail
 # then re-exec the installer from there with all flags preserved.
 if [ -z "${BASH_SOURCE[0]:-}" ]; then
   REPO_URL="${REPO_URL:-https://github.com/AndiAtom/hermes-token-stats.git}"
+  # Security-Batch B6: Ref pinnen statt clone-des-default-HEAD — der
+  # Bootstrap klont exakt REPO_REF (Env-Knopf; README empfiehlt den
+  # Release-Tag) statt "was auch immer remote HEAD gerade ist".
+  REPO_REF="${REPO_REF:-main}"
   INSTALL_DIR="${INSTALL_DIR:-$HOME/.hermes-token-stats}"
   printf '\033[1;34m[..]\033[0m %s\n' "piped installer: cloning/updating $INSTALL_DIR from $REPO_URL"
   command -v git >/dev/null 2>&1 \
     || { printf '\033[1;31m[ERROR]\033[0m %s\n' "git not found — required for the curl install" >&2; exit 1; }
   if [ -d "$INSTALL_DIR/.git" ]; then
+    # Security-Batch B6: bestehende Checkouts bleiben unverändert —
+    # `git pull --ff-only` wechselt den Ref nicht (nur fast-forward auf dem
+    # ausgecheckten Branch), ein erneuter --branch-Clone wäre hier wirkungslos.
     git -C "$INSTALL_DIR" pull --ff-only \
       || printf '\033[1;33m[!!]\033[0m %s\n' "git pull failed — continuing with the existing checkout"
   else
-    git clone --depth 1 "$REPO_URL" "$INSTALL_DIR"
+    git clone --depth 1 --branch "$REPO_REF" "$REPO_URL" "$INSTALL_DIR"
   fi
   exec bash "$INSTALL_DIR/backend/install.sh" "$@"
 fi
@@ -108,6 +120,10 @@ if [ ! -d "$HERMES_LIB" ] && [ -d "$HERMES_HOME/hermes-agent" ]; then
   HERMES_LIB="$HERMES_HOME/hermes-agent"
 fi
 DASHBOARD_PORT="${DASHBOARD_PORT:-9119}"
+# Security-Batch B4: Bind-Host für den (Re)Start des Dashboards. Leer =
+# Bind des laufenden Listeners erben, frischer Start = 127.0.0.1;
+# 0.0.0.0 ist die bewusste Operator-Wahl (LAN-Browse).
+DASHBOARD_HOST="${DASHBOARD_HOST:-}"
 # launchd label for the macOS ledger LaunchAgent (ignored on Linux).
 LAUNCHD_LABEL="${LAUNCHD_LABEL:-ai.hermes.token-stats-ledger}"
 HERE="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -176,6 +192,24 @@ P=0; W=0; F=0
 pass() { printf '  [P] %s\n' "$*"; P=$((P+1)); }
 skp() { printf '  [W] %s\n' "$*"; W=$((W+1)); }
 bad() { printf '  [F] %s\n' "$*"; F=$((F+1)); }
+
+# Security-Batch A2: Charset-Gate für die Env-Pfade, die per sed ins
+# systemd-Unit-Templating fließen ($HERE hängt am INSTALL_DIR der curl-
+# Installation, python/PYTHONPATH hängen am $HERMES_HOME-Layout): Quotes,
+# Backticks und Newlines sind dort nicht behandelbar — sed_escape deckt nur
+# & | \ ab, ein Newline würde die ExecStart-Zeile in mehrere Unit-Zeilen
+# splitten (= Directive-Injektion). $'\n' ist bash-2+-Syntax, kein bash 4.
+case "$HERMES_HOME${INSTALL_DIR:-}" in
+  *\'*|*\"*|*'`'*|*$'\n'*)
+    die "HERMES_HOME/INSTALL_DIR must not contain quotes, backticks or newlines" ;;
+esac
+
+# Security-Batch B4: Port digits-only — DASHBOARD_PORT fließt in die
+# ss/lsof-Match-Fragmente und die Smoke-URL; alles andere wäre ein
+# Injektionsfenster.
+case "$DASHBOARD_PORT" in
+  ''|*[!0-9]*) die "DASHBOARD_PORT must be digits only (got: $DASHBOARD_PORT)" ;;
+esac
 
 # (1) Hermes install root (git layout, /usr/local, or installer layout)
 if [ -d "$HERMES_LIB" ]; then
@@ -476,7 +510,10 @@ PYEOF
   # Validate the result parses as YAML using Hermes' own ruamel — skipped
   # with a warning when ruamel is unavailable (foreign python layouts).
   if [ "${RUAMEL_OK:-0}" = "1" ]; then
-    "$PY" -c "from ruamel.yaml import YAML; d = YAML().load(open('$CONFIG')); assert 'token-stats' in d['plugins']['enabled'], 'entry missing after edit'; print('[ok] config.yaml parses, token-stats enabled')" \
+    # Security-Batch A3: $CONFIG als argv-Argument, nie im -c-Literal —
+    # ein Pfad mit Quotes/Newlines könnte sonst Python-Code injizieren.
+    # Print-Output und Assert-Text unverändert zum alten Literal.
+    "$PY" -c 'import sys; from ruamel.yaml import YAML; d = YAML().load(open(sys.argv[1])); assert "token-stats" in d["plugins"]["enabled"], "entry missing after edit"; print("[ok] config.yaml parses, token-stats enabled")' "$CONFIG" \
       || die "config.yaml edit failed validation — restore from $CONFIG.bak-token-stats"
   else
     warn "ruamel unavailable — skipped the config.yaml parse validation (insert was surgical; verify by hand if unsure)"
@@ -598,7 +635,9 @@ sys.exit("no flow-style enabled: list under plugins:")
 PYEOF3
     if [ "$?" = "0" ]; then
       if [ "${RUAMEL_OK:-0}" = "1" ]; then
-        "$PY" -c "from ruamel.yaml import YAML; d = YAML().load(open('$CONFIG')); assert 'tokenstats' in d['plugins']['enabled'], 'tokenstats entry missing'; print('[ok] config.yaml parses, tokenstats enabled')" \
+        # Security-Batch A3: $CONFIG als argv-Argument, nie im -c-Literal
+        # (Assert-Text und Print-Output unverändert).
+        "$PY" -c 'import sys; from ruamel.yaml import YAML; d = YAML().load(open(sys.argv[1])); assert "tokenstats" in d["plugins"]["enabled"], "tokenstats entry missing"; print("[ok] config.yaml parses, tokenstats enabled")' "$CONFIG" \
           || die "config.yaml edit failed validation for tokenstats — restore from $CONFIG.bak-token-stats (if present)"
       fi
     else
@@ -652,7 +691,9 @@ print("[ok] plugins.enabled += tokenstats")
 PYEOF2
     if [ "$?" = "0" ]; then
       if [ "${RUAMEL_OK:-0}" = "1" ]; then
-        "$PY" -c "from ruamel.yaml import YAML; d = YAML().load(open('$CONFIG')); assert 'tokenstats' in d['plugins']['enabled'], 'tokenstats entry missing'; print('[ok] config.yaml parses, tokenstats enabled')" \
+        # Security-Batch A3: $CONFIG als argv-Argument, nie im -c-Literal
+        # (Assert-Text und Print-Output unverändert).
+        "$PY" -c 'import sys; from ruamel.yaml import YAML; d = YAML().load(open(sys.argv[1])); assert "tokenstats" in d["plugins"]["enabled"], "tokenstats entry missing"; print("[ok] config.yaml parses, tokenstats enabled")' "$CONFIG" \
           || die "config.yaml edit failed validation for tokenstats — restore from $CONFIG.bak-token-stats (if present)"
       fi
     else
@@ -693,6 +734,16 @@ if [ "$(uname -s)" = "Darwin" ]; then
   # dies with the session — the direct equivalent of the systemd user unit.
   # RunAtLoad + KeepAlive replace enable-at-boot + Restart=always.
   # Paths are absolute: launchd does no shell expansion.
+  # Security-Batch B5: Label-Charset-Gate VOR der ersten Verwendung — das
+  # Label landet im plist-Label-Key UND im LA_DST-Dateinamen; erlaubt sind
+  # nur Buchstaben, Ziffern, Punkt, Bindestrich. Quotes/Spaces/Slashes
+  # brechen die plist bzw. den Pfad. (Das Gate sitzt bewusst IM Darwin-Zweig:
+  # Linux überspringt ihn — dort wird das Label nirgends verwendet, ein
+  # globales Gate wäre Overreach. Und oben bei der Env-Annahme ist die()
+  # noch nicht definiert.)
+  case "$LAUNCHD_LABEL" in
+    *[!A-Za-z0-9.-]*) die "LAUNCHD_LABEL: letters, digits, dot, hyphen only" ;;
+  esac
   LA_DIR="$HOME/Library/LaunchAgents"
   LA_DST="$LA_DIR/$LAUNCHD_LABEL.plist"
   LOG_DIR="$HOME/Library/Logs/token-stats"
@@ -701,6 +752,9 @@ if [ "$(uname -s)" = "Darwin" ]; then
   # Escape XML metacharacters — a HOME path with & or < would otherwise
   # produce a plist launchd refuses to parse.
   xml_esc() { printf '%s' "$1" | sed -e 's/&/\&amp;/g' -e 's/</\&lt;/g' -e 's/>/\&gt;/g'; }
+  # Security-Batch B5: Label doppelt gesichert — Charset-Gate + xml_esc.
+  # LA_DST behält das raw-Label: das Gate macht den Dateinamen sicher.
+  LAUNCHD_X="$(xml_esc "$LAUNCHD_LABEL")"
   PY_X="$(xml_esc "$PY")"
   HERE_X="$(xml_esc "$HERE")"
   LEDGER_X="$(xml_esc "$LEDGER_BASE")"
@@ -712,7 +766,7 @@ if [ "$(uname -s)" = "Darwin" ]; then
 <plist version="1.0">
 <dict>
 	<key>Label</key>
-	<string>$LAUNCHD_LABEL</string>
+	<string>$LAUNCHD_X</string>
 	<key>ProgramArguments</key>
 	<array>
 		<string>$PY_X</string>
@@ -789,14 +843,27 @@ else
   # reads ~/token-stats-ledger → empty pane, plus root-owned WAL/shm files
   # the user could not write. User units need lingering enabled for
   # headless hosts (survive logout); warned about below.
+  # Security-Batch A2: Replacement-Werte escapen — &, | und Backslash in
+  # $PY/$HERE/$LEDGER_BASE sind sed-Metazeichen (Delimiter ist |, & refe-
+  # renziert den Match) und könnten sonst die generierte Unit-Zeile mani-
+  # pulieren. Newlines sind durch das Preflight-Charset-Gate ausgeschlossen
+  # (sie würden die Replacement-Zeile splitten = Directive-Injektion).
+  sed_escape() { printf '%s' "$1" | sed -e 's/[&|\\]/\\&/g'; }
   write_unit() {
     # User units boot via default.target (multi-user.target does not exist
     # in the user manager — enable would link a dead target and the daemon
     # would not autostart at next login).
     if [ "$(id -u)" = "0" ]; then WANT="multi-user.target"; else WANT="default.target"; fi
-    sed -e "s|ExecStart=.*|ExecStart=$PY -m ledger.daemon|" \
-        -e "s|WorkingDirectory=.*|WorkingDirectory=$HERE|" \
-        -e "s|Environment=PYTHONPATH=.*|Environment=PYTHONPATH=$HERE|" \
+    # Security-Batch A1-Interface: ReadWritePaths aus der effektiven
+    # Installer-Env templaten (Plan-Task A1: "Installer templated den
+    # effektiven LEDGER_BASE-Wert"). Die shipped Unit trägt nur den Default;
+    # mit ProtectSystem=strict müsste ein Operator-Override hier in die Unit,
+    # sonst schreibt der Daemon ins Leere (und Non-Root-Installs hätten den
+    # /root-Default-Pfad, den sie nicht schreiben können).
+    sed -e "s|ExecStart=.*|ExecStart=$(sed_escape "$PY") -m ledger.daemon|" \
+        -e "s|WorkingDirectory=.*|WorkingDirectory=$(sed_escape "$HERE")|" \
+        -e "s|Environment=PYTHONPATH=.*|Environment=PYTHONPATH=$(sed_escape "$HERE")|" \
+        -e "s|^ReadWritePaths=.*|ReadWritePaths=$(sed_escape "$LEDGER_BASE")|" \
         -e "s|^WantedBy=.*|WantedBy=$WANT|" \
         "$UNIT_SRC"
   }
@@ -862,50 +929,92 @@ if [ "$DO_RESTART" = "1" ]; then
   # `ss` and `setsid` are Linux-only: macOS uses lsof for the probe and a
   # plain nohup launch (nohup already detaches; setsid only added a new
   # session, which the installer does not need).
+  # Security-Batch B4: drei Änderungen am Restart-Pfad:
+  #   (1) Bind-Erbe: der Relaunch übernimmt den Bind des laufenden
+  #       Listeners (0.0.0.0 bleibt 0.0.0.0 — kein verdeckter Exposure-
+  #       Wechsel); ein frischer Start defaultet auf Loopback. DASHBOARD_HOST
+  #       (Env) überschreibt beides.
+  #   (2) Kill-Identität: port_pid liefert nur noch HERMES-eigene Prozesse
+  #       — die Prozess-Spalte der ss-Zeile muss "hermes" sein (live
+  #       verifiziert am Gateway :9120: users:(("hermes",pid=...))). Ein
+  #       Fremd-Prozess auf dem Port wird gemeldet und ÜBERSPRUNGEN,
+  #       nie gekillt.
+  #   (3) port_any_pid/port_bind sind die ungefilterten Pendants für die
+  #       Fremd-Erkennung bzw. das Auslesen des bisherigen Binds.
   if [ "$(uname -s)" = "Darwin" ]; then
-    port_pid() { lsof -nP -iTCP:"$DASHBOARD_PORT" -sTCP:LISTEN -t 2>/dev/null | head -1; }
+    port_pid() { lsof -nP -a -c hermes -iTCP:"$DASHBOARD_PORT" -sTCP:LISTEN -t 2>/dev/null | head -1; }
+    port_any_pid() { lsof -nP -iTCP:"$DASHBOARD_PORT" -sTCP:LISTEN -t 2>/dev/null | head -1; }
+    # Bind-Host aus der Local-Address-Spalte: tokenweiser Match (NF-statt
+    # Spaltenindex — lsof-Feldpositionen variieren mit Version/Optionen).
+    port_bind() { lsof -nP -iTCP:"$DASHBOARD_PORT" -sTCP:LISTEN 2>/dev/null | awk -v p=":$DASHBOARD_PORT" 'NR > 1 { for (i = 1; i <= NF; i++) if ($i ~ p"$") { print substr($i, 1, length($i) - length(p)); exit } }'; }
     start_dashboard() {
-      nohup hermes dashboard --host 0.0.0.0 --port "$DASHBOARD_PORT" --no-open \
+      nohup hermes dashboard --host "$HOST_TO_USE" --port "$DASHBOARD_PORT" --no-open \
         >> "$HERMES_HOME/dashboard-restart.log" 2>&1 &
     }
   else
-    port_pid() { ss -tlnp 2>/dev/null | grep ":$DASHBOARD_PORT " | grep -oP 'pid=\K[0-9]+' | head -1; }
+    port_pid() { ss -tlnp 2>/dev/null | grep ":$DASHBOARD_PORT " | grep -F '"hermes",' | grep -oP 'pid=\K[0-9]+' | head -1; }
+    port_any_pid() { ss -tlnp 2>/dev/null | grep ":$DASHBOARD_PORT " | grep -oP 'pid=\K[0-9]+' | head -1; }
+    # Bind-Host aus der $4-Spalte (Local Address). Wichtig: $-Anker statt
+    # trailing space (awk-Felder sind whitespace-split — ein ":9119 "-Match
+    # träfe nie; ":9119$" schließt dafür :91190-Präfixkollisionen aus).
+    port_bind() { ss -tlnp 2>/dev/null | awk -v p=":$DASHBOARD_PORT" '$4 ~ p"$" {split($4, a, ":"); print a[1]}' | head -1; }
     start_dashboard() {
-      setsid nohup hermes dashboard --host 0.0.0.0 --port "$DASHBOARD_PORT" --no-open \
+      setsid nohup hermes dashboard --host "$HOST_TO_USE" --port "$DASHBOARD_PORT" --no-open \
         >> "$HERMES_HOME/dashboard-restart.log" 2>&1 &
     }
   fi
+  # Bind des laufenden Listeners auslesen (VOR dem Kill) und normalisieren:
+  # "*" (lsof / jede-Interface) → 0.0.0.0; nicht portabel vererbbare Tokens
+  # (IPv6-Klammern) → leer → konservativ Loopback, statt das Exposure zu
+  # erraten — Verengung ist die sichere Richtung, verbreitern tut nur
+  # DASHBOARD_HOST.
+  PREV_HOST="$(port_bind || true)"
+  case "$PREV_HOST" in
+    "*") PREV_HOST="0.0.0.0" ;;
+    ""|\[*) PREV_HOST="" ;;
+  esac
+  HOST_TO_USE="${DASHBOARD_HOST:-${PREV_HOST:-127.0.0.1}}"
   PID="$(port_pid || true)"
-  if [ -z "$PID" ]; then
-    info "no listener on :$DASHBOARD_PORT — starting one"
-    start_dashboard
+  ANY="$(port_any_pid || true)"
+  if [ -n "$ANY" ] && [ -z "$PID" ]; then
+    warn "port :$DASHBOARD_PORT is held by a foreign (non-hermes) process — NOT killing it, NOT starting a second dashboard. Free the port or set DASHBOARD_PORT."
   else
-    kill "$PID" 2>/dev/null || true
-    for _ in $(seq 1 10); do [ -z "$(port_pid || true)" ] && break; sleep 1; done
-    start_dashboard
-    info "old dashboard (PID $PID) killed, relaunching"
-  fi
-  # wait for the port to accept connections again
-  UP=0
-  for _ in $(seq 1 20); do
-    if [ -n "$(port_pid || true)" ]; then UP=1; break; fi
-    sleep 1
-  done
-  if [ "$UP" = "1" ]; then
-    say "dashboard listening on :$DASHBOARD_PORT (log: $HERMES_HOME/dashboard-restart.log)"
-  else
-    warn "dashboard did not come back on :$DASHBOARD_PORT within 20 s — start it manually: hermes dashboard --port $DASHBOARD_PORT --no-open"
+    if [ -z "$PID" ]; then
+      info "no listener on :$DASHBOARD_PORT — starting one (bind: $HOST_TO_USE)"
+      start_dashboard
+    else
+      kill "$PID" 2>/dev/null || true
+      for _ in $(seq 1 10); do [ -z "$(port_pid || true)" ] && break; sleep 1; done
+      start_dashboard
+      info "old dashboard (PID $PID) killed, relaunching on $HOST_TO_USE"
+    fi
+    # wait for the port to accept connections again
+    UP=0
+    for _ in $(seq 1 20); do
+      if [ -n "$(port_pid || true)" ]; then UP=1; break; fi
+      sleep 1
+    done
+    if [ "$UP" = "1" ]; then
+      say "dashboard listening on $HOST_TO_USE:$DASHBOARD_PORT (log: $HERMES_HOME/dashboard-restart.log)"
+    else
+      warn "dashboard did not come back on $HOST_TO_USE:$DASHBOARD_PORT within 20 s — start it manually: hermes dashboard --host $HOST_TO_USE --port $DASHBOARD_PORT --no-open"
+    fi
   fi
 fi
 
 # ── 5. Smoke check ────────────────────────────────────────────────────
 sleep 2
-CODE="$(curl -s -o /dev/null -w '%{http_code}' "http://127.0.0.1:$DASHBOARD_PORT/api/plugins/token-stats/health" || true)"
+# Security-Batch B4: Probe auf den GEWÄHLTEN Host. Der Restart-Pfad hat
+# HOST_TO_USE gesetzt (Env-Override oder ererbter Bind); ohne Restart
+# (--no-restart) gilt der Loopback-Fallback — lokal ist 127.0.0.1 auch
+# bei einem 0.0.0.0-Bind immer erreichbar.
+SMOKE_HOST="${HOST_TO_USE:-127.0.0.1}"
+CODE="$(curl -s -o /dev/null -w '%{http_code}' "http://$SMOKE_HOST:$DASHBOARD_PORT/api/plugins/token-stats/health" || true)"
 case "$CODE" in
-  200) say "smoke: /api/plugins/token-stats/health → 200 (backend mounted, auth open on loopback)" ;;
-  401) say "smoke: health route answers 401 → backend MOUNTED (auth-gated; log into the dashboard to use it)" ;;
+  200) say "smoke: /api/plugins/token-stats/health → 200 via $SMOKE_HOST:$DASHBOARD_PORT (backend mounted, auth open on this bind)" ;;
+  401) say "smoke: health route answers 401 via $SMOKE_HOST:$DASHBOARD_PORT → backend MOUNTED (auth-gated; log into the dashboard to use it)" ;;
   404) warn "smoke: health route → 404 — backend not mounted. Was the dashboard restarted? Is token-stats in plugins.enabled? Restart the dashboard process and reload." ;;
-  000) warn "smoke: dashboard on :$DASHBOARD_PORT not reachable (skipped)" ;;
+  000) warn "smoke: dashboard on $SMOKE_HOST:$DASHBOARD_PORT not reachable (skipped)" ;;
   *)   warn "smoke: unexpected status $CODE — check the dashboard log" ;;
 esac
 
