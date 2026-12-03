@@ -11,6 +11,7 @@ aufgenommen. ENV-Overrides: LEDGER_BASE, LEDGER_INTERVAL, STATE_DB_OVERRIDE
 import glob
 import json
 import os
+import re
 import sqlite3
 import sys
 import time
@@ -23,15 +24,43 @@ DEFAULT_BASE = os.path.expanduser("~/token-stats-ledger")
 
 
 def discover_state_dbs():
-    """Profilname → state.db-Pfad. Override-Map (Tests) ersetzt Discovery."""
+    """Profilname → state.db-Pfad.
+
+    Override-Map (ENV STATE_DB_OVERRIDE, Test-Hook für isolierte Läufe)
+    ersetzt die Discovery — aber nur, wenn sie valide ist: Keys aus
+    [A-Za-z0-9._-] (kein Pfad-Traversal), Werte absolute Pfade ohne
+    URI-Sonderzeichen ('?', '#'). Sonst stderr-WARNING + Fallback auf
+    die Discovery. 'default' ist reserviert: eine planted
+    profiles/default/state.db wird im Glob-Loop geskippt, das Default-
+    Profil wird NACH dem Loop auf ~/.hermes/state.db geseedet (Security-
+    Batch A7 — der Loop kann den reservierten Namen nicht kapern).
+    """
     override = os.environ.get("STATE_DB_OVERRIDE")
     if override:
-        return json.loads(override)
-
-    profiles = {"default": os.path.join(HERMES_HOME, "state.db")}
+        try:
+            m = json.loads(override)
+        except ValueError:
+            print("[ledger] WARNING STATE_DB_OVERRIDE: invalid JSON — "
+                  "falling back to discovery", file=sys.stderr, flush=True)
+            m = None
+        if isinstance(m, dict) and all(
+            isinstance(k, str) and re.fullmatch(r"[A-Za-z0-9._-]+", k)
+            and isinstance(v, str) and os.path.isabs(v)
+            and "?" not in v and "#" not in v
+            for k, v in m.items()
+        ):
+            return m
+        if m is not None:
+            print("[ledger] WARNING STATE_DB_OVERRIDE: invalid profile "
+                  "map — falling back to discovery",
+                  file=sys.stderr, flush=True)
+    profiles = {}
     for path in glob.glob(os.path.join(HERMES_HOME, "profiles", "*", "state.db")):
         profile = os.path.basename(os.path.dirname(path))
+        if profile == "default":
+            continue  # reserviert: ~/.hermes/state.db bleibt die Quelle
         profiles[profile] = path
+    profiles["default"] = os.path.join(HERMES_HOME, "state.db")
     return profiles
 
 
@@ -73,6 +102,18 @@ def current_interval(base, env_interval):
     return interval_override(base) or env_interval
 
 
+def parse_env_interval():
+    """LEDGER_INTERVAL-ENV → Sekunden. Ungültiges → Default 15; Werte
+    außerhalb von RATE_MIN..RATE_MAX werden geclampt — derselbe Guard wie
+    beim poll_interval-File (plugin_api._effective_interval ist das
+    Gateway-Zwilling und clamped/validiert identisch)."""
+    try:
+        v = int(os.environ.get("LEDGER_INTERVAL", "15"))
+    except ValueError:
+        v = 15
+    return max(RATE_MIN, min(RATE_MAX, v))
+
+
 def wait_sliced(base, interval, sleep=time.sleep, exists=os.path.exists,
                 monotonic=time.monotonic):
     """Sleep `interval` in 1 s slices, abort as soon as poll_now exists.
@@ -88,6 +129,23 @@ def wait_sliced(base, interval, sleep=time.sleep, exists=os.path.exists,
         if remaining <= 0:
             return False
         sleep(min(SLICE_SECONDS, remaining))
+
+
+def consume_trigger(base):
+    """poll_now-Flag konsumieren (Datei löschen).
+
+    FileNotFoundError ist der Normalfall (kein Trigger gesetzt) und bleibt
+    still. Andere OSError — Directory statt Datei, Permissions, fremder
+    Eigner — beenden den Daemon NICHT: nur eine stderr-WARNING, der Loop
+    läuft weiter (sonst Crash-Loop via Restart=on-failure).
+    """
+    try:
+        os.remove(os.path.join(base, TRIGGER_PATH))
+    except FileNotFoundError:
+        pass  # Normalfall: kein Trigger gesetzt
+    except OSError as e:  # noqa: BLE001 — Channel bleibt funktionsfähig
+        print(f"[ledger] WARNING poll_now entry not consumable: {e}",
+              file=sys.stderr, flush=True)
 
 
 def run_cycle(base, connections=None):
@@ -110,13 +168,20 @@ def run_cycle(base, connections=None):
             db = open_ledger(profile, base)
             connections[profile] = (db, LedgerEngine(db))
         db, engine = connections[profile]
-        n = poll_profile(state_path, engine)
+        # Per-Profil-Isolation (Security-Batch A6): ein Fehler hier
+        # (unlesbare state.db, vergiftete Row, …) skippt NUR dieses
+        # Profil — die sortiert nachfolgenden laufen weiter.
+        try:
+            n = poll_profile(state_path, engine)
+        except Exception as e:  # noqa: BLE001 — ein Profil friert die anderen nicht ein
+            print(f"[ledger] ERROR profile={profile}: {e}", file=sys.stderr, flush=True)
+            continue
         results.append((profile, n))
     return results
 
 
 def main():
-    env_interval = int(os.environ.get("LEDGER_INTERVAL", "15"))
+    env_interval = parse_env_interval()
     base = os.environ.get("LEDGER_BASE", DEFAULT_BASE)
     once = "--once" in sys.argv
     connections = {}  # {profil: (db, engine)} — über Zyklen gehalten (v0.5.0)
@@ -136,10 +201,7 @@ def main():
         # v1.2.0: slice-sleep — poll_now-Trigger feuert in ~1 s; Flag
         # danach konsumieren (auch nach Timeout: stale Flags sind noop)
         wait_sliced(base, interval)
-        try:
-            os.remove(os.path.join(base, TRIGGER_PATH))
-        except FileNotFoundError:
-            pass
+        consume_trigger(base)
 
 
 if __name__ == "__main__":

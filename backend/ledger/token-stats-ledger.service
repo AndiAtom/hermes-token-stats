@@ -14,6 +14,17 @@ WorkingDirectory=/root/.hermes-token-stats/backend
 Environment=PYTHONPATH=/root/.hermes-token-stats/backend
 Restart=on-failure
 RestartSec=10
+# Sandbox hardening: der Daemon braucht LEDGER_BASE als EINZIGEN
+# Schreibpfad (Ledger-DBs + WAL + Control-Files); alles andere ist
+# read-only. ReadWritePaths trägt den daemon.py-Default (DEFAULT_BASE =
+# ~/token-stats-ledger → /root für den root-User); ein install.sh-Run
+# templated den effektiven LEDGER_BASE-Wert aus der Installer-Env.
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=/root/token-stats-ledger
+PrivateTmp=yes
+RestrictAddressFamilies=AF_UNIX
 # vom Hermes-Gateway-Prozess abgekoppelt, überlebt Hermes-Updates
 
 [Install]

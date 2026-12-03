@@ -55,21 +55,31 @@ QUERY = (
 def read_rows(state_db_path):
     """Aktiven Snapshot (mit Archive-Cut-Off) read-only lesen.
 
-    mode=ro garantiert: niemals schreibend auf die state.db —
+    PRAGMA query_only=ON garantiert: niemals schreibend auf die state.db —
     der Daemon ist der einzige Schreiber der Ledger-DB, nicht der Quelle.
+    Plain connect statt URI-Interpolation (Security-Batch A7): Pfade mit
+    '?'/'#' sind kein URI-Quoting-Problem mehr, und die ro-Garantie liegt
+    strukturell am PRAGMA statt an einem korrekt gebauten URI-String.
     """
     cutoff = time.time() - ARCHIVE_GRACE_SECONDS
-    conn = sqlite3.connect(f"file:{state_db_path}?mode=ro", uri=True)
+    conn = sqlite3.connect(state_db_path)
+    conn.execute("PRAGMA query_only=ON")
     conn.row_factory = sqlite3.Row
     try:
         rows = []
         for r in conn.execute(QUERY, (cutoff,)).fetchall():
-            row = {c: r[c] for c in (
+            # NULL-Safety an der Ingestions-Grenze (Security-Batch A6):
+            # Key-Spalten zu str (NULL → ''), Counter nur als echte Zahl
+            # durchlassen, sonst 0. Eine vergiftete Row darf weder den
+            # Poll noch die Engine einfrieren — das Ledger-Schema hat
+            # NOT NULL auf Keys und known_*.
+            row = {c: str(r[c]) if r[c] is not None else "" for c in (
                 "session_id", "model", "billing_provider",
                 "billing_base_url", "billing_mode", "task",
             )}
             for col, counter in COLUMN_MAP.items():
-                row[counter] = r[col]
+                v = r[col]
+                row[counter] = v if isinstance(v, (int, float)) else 0
             rows.append(row)
         return rows
     finally:
