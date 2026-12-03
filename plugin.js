@@ -960,7 +960,9 @@ const I18N = {
     range_tip_day: 'Today (from 0:00)',
     range_tip_workweek: 'Current workweek: Mon 0:00 – Fri 23:59:59',
     range_tip_week: 'Current calendar week: Mon 0:00 – Sun 23:59:59',
-    range_tip_month: 'Current month (from the 1st, 0:00)',
+    range_tip_month: 'Current 30d cycle (from the cycle start day, 0:00)',
+    settingsCycle: '30d cycle start',
+    cycleStartTip: 'Day of month the 30d window starts (1-28). Default: 1st = calendar month. Days 29-31 do not exist in every month, hence the cap at 28.',
     range_tip_all: 'Everything',
     today: 'Today',
     yesterday: 'Yesterday',
@@ -1071,7 +1073,9 @@ const I18N = {
     range_tip_day: 'Heute (ab 0:00 Uhr)',
     range_tip_workweek: 'Laufende Arbeitswoche: Mo 0:00 – Fr 23:59:59',
     range_tip_week: 'Laufende Kalenderwoche: Mo 0:00 – So 23:59:59',
-    range_tip_month: 'Laufender Monat (ab dem 1., 0:00 Uhr)',
+    range_tip_month: 'Laufender 30d-Zyklus (ab dem Zyklus-Starttag, 0:00 Uhr)',
+    settingsCycle: '30d-Zyklusstart',
+    cycleStartTip: 'Tag des Monats, an dem das 30d-Fenster startet (1-28). Standard: 1. = Kalendermonat. Tage 29-31 existieren nicht in jedem Monat, daher Deckel bei 28.',
     range_tip_all: 'Alles',
     today: 'Heute',
     yesterday: 'Gestern',
@@ -1186,7 +1190,9 @@ const I18N = {
     range_tip_day: 'Aujourd\u2019hui (à partir de 0:00)',
     range_tip_workweek: 'Semaine de travail en cours : lun. 0:00 – ven. 23:59:59',
     range_tip_week: 'Semaine calendaire en cours : lun. 0:00 – dim. 23:59:59',
-    range_tip_month: 'Mois en cours (à partir du 1er, 0:00)',
+    range_tip_month: 'Cycle de 30 j en cours (à partir du jour de départ du cycle, 0:00)',
+    settingsCycle: 'Début du cycle 30 j',
+    cycleStartTip: 'Jour du mois où la fenêtre de 30 j démarre (1-28). Par défaut : le 1er = mois calendaire. Les jours 29-31 n\u2019existent pas tous les mois, d\u2019où le plafond à 28.',
     range_tip_all: 'Tout',
     today: 'Aujourd\u2019hui',
     yesterday: 'Hier',
@@ -1295,7 +1301,9 @@ const I18N = {
     range_tip_day: 'Vandaag (vanaf 0:00)',
     range_tip_workweek: 'Lopende werkweek: ma 0:00 – vr 23:59:59',
     range_tip_week: 'Lopende kalenderweek: ma 0:00 – zo 23:59:59',
-    range_tip_month: 'Lopende maand (vanaf de 1e, 0:00)',
+    range_tip_month: 'Lopende 30d-cyclus (vanaf de startdag van de cyclus, 0:00)',
+    settingsCycle: '30d-cyclusstart',
+    cycleStartTip: 'Dag van de maand waarop het 30d-venster start (1-28). Standaard: de 1e = kalendermaand. Dagen 29-31 bestaan niet in elke maand, daarom de grens van 28.',
     range_tip_all: 'Alles',
     today: 'Vandaag',
     yesterday: 'Gisteren',
@@ -1404,7 +1412,9 @@ const I18N = {
     range_tip_day: 'Oggi (dalle 0:00)',
     range_tip_workweek: 'Settimana lavorativa corrente: lun 0:00 – ven 23:59:59',
     range_tip_week: 'Settimana di calendario corrente: lun 0:00 – dom 23:59:59',
-    range_tip_month: 'Mese corrente (dal giorno 1, 0:00)',
+    range_tip_month: 'Ciclo 30d in corso (dal giorno di inizio del ciclo, 0:00)',
+    settingsCycle: 'Inizio ciclo 30d',
+    cycleStartTip: 'Giorno del mese in cui inizia la finestra 30d (1-28). Predefinito: 1 = mese solare. I giorni 29-31 non esistono ogni mese, per questo il limite è 28.',
     range_tip_all: 'Tutto',
     today: 'Oggi',
     yesterday: 'Ieri',
@@ -1517,6 +1527,26 @@ function setLang(l) { LANG.set(l); lsSet('token-stats:lang', l) }
 function setCurrency(c) { CURRENCY.set(c); lsSet('token-stats:currency', c) }
 function setRegion(r) { REGION.set(r); lsSet('token-stats:region', r); _region = r }
 
+// v1.2.3: monthly cycle start day (1-28), default 1 = calendar month
+// (the pre-v1.2.3 behavior). 29-31 rejected on purpose: anchoring to a day
+// February doesn't have has no honest semantic (new Date(y, 1, 29+) would
+// silently roll into March). Persisted like lang/currency/region
+// (write-through on every change). Scope: pane + web surfaces — the
+// /tokenstats CLI deliberately keeps its own calendar-month window.
+function initLSNum(key, min, max, fallback) {
+  try {
+    const n = parseInt(localStorage.getItem(key), 10)
+    return Number.isInteger(n) && n >= min && n <= max ? n : fallback
+  } catch (e) { return fallback }
+}
+const MONTH_START = atom(initLSNum('token-stats:month_start', 1, 28, 1))
+const MONTH_START_OPTIONS = Array.from({ length: 28 }, (_, i) => i + 1)
+function setMonthStart(n) {
+  if (!Number.isInteger(n) || n < 1 || n > 28) return
+  MONTH_START.set(n)
+  lsSet('token-stats:month_start', String(n))
+}
+
 function localeFor(lang) { return LOCALES[lang] || 'en-US' }
 
 function tRaw(key) {
@@ -1582,7 +1612,7 @@ function mergeUsage(sid, usage) {
 //   day      = today 0:00 → open
 //   workweek = Mon 0:00 → Sat 0:00 (exclusive, i.e. Mon–Fri 23:59:59)
 //   week     = Mon 0:00 → open (full Mon–Sun calendar week)
-//   month    = 1st of month 0:00 → open
+//   month    = cycle start day (settings, default 1st) 0:00 → open
 //   all      = everything
 // rollingDays maps each preset to the legacy usage.history fallback,
 // which only understands rolling day windows.
@@ -1621,7 +1651,12 @@ function windowFor(key) {
              until: 0, rollingDays: 1 }
   }
   if (p.key === 'month') {
-    return { since: Math.floor(new Date(y, mo, 1).getTime() / 1000),
+    // v1.2.3: cycle anchored to the configurable start day (settings).
+    // ms = 1 → calendar month (previous behavior). If today's date is
+    // before the start day, the current cycle began on that day LAST
+    // month — Date rolls month underflow by itself (mo - 1 < 0 → Dec y-1).
+    const ms = MONTH_START.get()
+    return { since: Math.floor(new Date(y, mo + (d < ms ? -1 : 0), ms).getTime() / 1000),
              until: 0, rollingDays: 30 }
   }
   // week / workweek: start of the current calendar week (Monday 0:00)
@@ -1940,6 +1975,8 @@ function SettingsView() {
   const lang = useValue(LANG)
   const currency = useValue(CURRENCY)
   const region = useValue(REGION)
+  // v1.2.3: cycle start day (drives windowFor('month') + the select).
+  const monthStart = useValue(MONTH_START)
   const sort = useValue(sortBy)
   const dir = useValue(sortDir)
   const health = HealthQuery(true)
@@ -1975,6 +2012,27 @@ function SettingsView() {
       jsxs('div', { className: 'flex items-center gap-0.5 px-1', children: [
         segControl('🌐', region === 'global', () => setRegion('global')),
         segControl('EU', region === 'eu', () => setRegion('eu')),
+      ] }),
+      // ── 30d cycle start (v1.2.3) ──
+      settingsSectionHeader('settingsCycle'),
+      jsxs('div', { className: 'flex items-center gap-1.5 px-1', children: [
+        // Native <select>: the 28 options would need 2 wrapped rows as
+        // segmented controls — one control, all days, pane stays calm.
+        // INLINE border/background: arbitrary-value utilities don't
+        // reliably paint in the desktop runtime (documented failure
+        // class). The span mirrors the footer wording so the effect of
+        // the chosen day is visible right in the settings.
+        jsx('select', {
+          className: 'px-1 py-0.5 rounded-sm text-[0.625rem] cursor-pointer text-(--ui-text-secondary)',
+          style: { border: '1px solid var(--ui-stroke-secondary)', background: 'transparent' },
+          title: t('cycleStartTip'),
+          value: monthStart,
+          onChange: (e) => { setMonthStart(Number(e.target.value)) },
+          children: MONTH_START_OPTIONS.map(n =>
+            jsx('option', { value: n, children: _pad(n) + '.' })),
+        }),
+        jsx('span', { className: 'text-[0.625rem] text-(--ui-text-quaternary)',
+          children: windowLabel('month') }),
       ] }),
       // ── Sort ──
       settingsSectionHeader('settingsSort'),
@@ -2353,6 +2411,10 @@ function TokenPane() {
   // v5.1.0: region toggle (same atom the chip menu drives — both surfaces
   // stay in sync; unconditional hook per repo rule).
   const paneRegion = useValue(REGION)
+  // v1.2.3: cycle start day — windowFor('month') reads MONTH_START, so the
+  // pane (HistoryQuery since-key, histogram, footer label) needs this
+  // re-render trigger when the setting moves.
+  const paneMonthStart = useValue(MONTH_START)
   // v1.2.0: settings view swap ('stats' | 'settings') — unconditional
   // hook per repo rule.
   const view = useValue(paneView)
@@ -2732,7 +2794,10 @@ function TokenPane() {
               : null,
             ...RANGE_PRESETS.map(p => jsx('button', {
               type: 'button',
-              title: t(p.tip),
+              // v1.2.3: the 30d preset shows its actual cycle anchor —
+              // the start day is configurable, a static "from the 1st"
+              // tip would lie whenever it isn't the 1st.
+              title: p.key === 'month' ? t(p.tip) + ' · ' + windowLabel('month') : t(p.tip),
               className: (p.key === range
                 ? 'bg-(--ui-accent) text-(--card)'
                 : 'text-(--ui-text-quaternary) hover:bg-(--ui-stroke-secondary)') +

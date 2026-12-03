@@ -904,6 +904,17 @@
     try { localStorage.setItem(key, val) } catch (e) { /* private mode */ }
   }
 
+  // v1.2.3: numeric localStorage read with validation — same try/catch
+  // shape as initLS (private mode / unavailable storage → fallback).
+  function initLSNum(key, min, max, fallback) {
+    try {
+      const n = parseInt(localStorage.getItem(key), 10)
+      return Number.isInteger(n) && n >= min && n <= max ? n : fallback
+    } catch (e) {
+      return fallback
+    }
+  }
+
   const I18N = {
     en: {
       show_tokens: '🪙 Tokens',
@@ -918,7 +929,9 @@
       range_tip_day: 'Today (from 0:00)',
       range_tip_workweek: 'Current workweek: Mon 0:00 – Fri 23:59:59',
       range_tip_week: 'Current calendar week: Mon 0:00 – Sun 23:59:59',
-      range_tip_month: 'Current month (from the 1st, 0:00)',
+      range_tip_month: 'Current 30d cycle (from the cycle start day, 0:00)',
+      settingsCycle: '30d cycle start',
+      cycleStartTip: 'Day of month the 30d window starts (1-28). Default: 1st = calendar month. Days 29-31 do not exist in every month, hence the cap at 28.',
       range_tip_all: 'Everything',
       today: 'Today',
       yesterday: 'Yesterday',
@@ -1029,7 +1042,9 @@
       range_tip_day: 'Heute (ab 0:00 Uhr)',
       range_tip_workweek: 'Laufende Arbeitswoche: Mo 0:00 – Fr 23:59:59',
       range_tip_week: 'Laufende Kalenderwoche: Mo 0:00 – So 23:59:59',
-      range_tip_month: 'Laufender Monat (ab dem 1., 0:00 Uhr)',
+      range_tip_month: 'Laufender 30d-Zyklus (ab dem Zyklus-Starttag, 0:00 Uhr)',
+      settingsCycle: '30d-Zyklusstart',
+      cycleStartTip: 'Tag des Monats, an dem das 30d-Fenster startet (1-28). Standard: 1. = Kalendermonat. Tage 29-31 existieren nicht in jedem Monat, daher Deckel bei 28.',
       range_tip_all: 'Alles',
       today: 'Heute',
       yesterday: 'Gestern',
@@ -1144,7 +1159,9 @@
       range_tip_day: 'Aujourd\u2019hui (à partir de 0:00)',
       range_tip_workweek: 'Semaine de travail en cours : lun. 0:00 – ven. 23:59:59',
       range_tip_week: 'Semaine calendaire en cours : lun. 0:00 – dim. 23:59:59',
-      range_tip_month: 'Mois en cours (à partir du 1er, 0:00)',
+      range_tip_month: 'Cycle de 30 j en cours (à partir du jour de départ du cycle, 0:00)',
+      settingsCycle: 'Début du cycle 30 j',
+      cycleStartTip: 'Jour du mois où la fenêtre de 30 j démarre (1-28). Par défaut : le 1er = mois calendaire. Les jours 29-31 n\u2019existent pas tous les mois, d\u2019où le plafond à 28.',
       range_tip_all: 'Tout',
       today: 'Aujourd\u2019hui',
       yesterday: 'Hier',
@@ -1253,7 +1270,9 @@
       range_tip_day: 'Vandaag (vanaf 0:00)',
       range_tip_workweek: 'Lopende werkweek: ma 0:00 – vr 23:59:59',
       range_tip_week: 'Lopende kalenderweek: ma 0:00 – zo 23:59:59',
-      range_tip_month: 'Lopende maand (vanaf de 1e, 0:00)',
+      range_tip_month: 'Lopende 30d-cyclus (vanaf de startdag van de cyclus, 0:00)',
+      settingsCycle: '30d-cyclusstart',
+      cycleStartTip: 'Dag van de maand waarop het 30d-venster start (1-28). Standaard: de 1e = kalendermaand. Dagen 29-31 bestaan niet in elke maand, daarom de grens van 28.',
       range_tip_all: 'Alles',
       today: 'Vandaag',
       yesterday: 'Gisteren',
@@ -1362,7 +1381,9 @@
       range_tip_day: 'Oggi (dalle 0:00)',
       range_tip_workweek: 'Settimana lavorativa corrente: lun 0:00 – ven 23:59:59',
       range_tip_week: 'Settimana di calendario corrente: lun 0:00 – dom 23:59:59',
-      range_tip_month: 'Mese corrente (dal giorno 1, 0:00)',
+      range_tip_month: 'Ciclo 30d in corso (dal giorno di inizio del ciclo, 0:00)',
+      settingsCycle: 'Inizio ciclo 30d',
+      cycleStartTip: 'Giorno del mese in cui inizia la finestra 30d (1-28). Predefinito: 1 = mese solare. I giorni 29-31 non esistono ogni mese, per questo il limite è 28.',
       range_tip_all: 'Tutto',
       today: 'Oggi',
       yesterday: 'Ieri',
@@ -1468,6 +1489,12 @@
   // to the render in flight. Same pattern philosophy as LANG.get().
   let _lang = 'en'
   let _currency = 'EUR'
+  // v1.2.3: monthly cycle start day (1-28, default 1) — published from
+  // the TokenStatsWeb state like _lang/_currency; windowFor('month')
+  // reads it. MONTH_START_OPTIONS feeds the settings select (28 days,
+  // February-safe cap).
+  let _monthStart = 1
+  const MONTH_START_OPTIONS = Array.from({ length: 28 }, (_, i) => i + 1)
 
   function localeFor(lang) { return LOCALES[lang] || 'en-US' }
 
@@ -1588,7 +1615,11 @@
       return { since: Math.floor(new Date(y, mo, d).getTime() / 1000), until: 0 }
     }
     if (p.key === 'month') {
-      return { since: Math.floor(new Date(y, mo, 1).getTime() / 1000), until: 0 }
+      // v1.2.3: cycle anchored to the configurable start day (settings,
+      // default 1 = calendar month). Before the start day → the cycle
+      // began on that day LAST month (Date rolls month underflow itself).
+      const ms = _monthStart
+      return { since: Math.floor(new Date(y, mo + (d < ms ? -1 : 0), ms).getTime() / 1000), until: 0 }
     }
     // week / workweek: start of the current calendar week (Monday 0:00)
     const dow = (now.getDay() + 6) % 7 // Mon=0 … Sun=6
@@ -1879,12 +1910,23 @@
     // localStorage key convention as lang/currency, same web pattern.
     const [region, setRegionState] = useState(initLS('token-stats:region', ['global', 'eu'], 'global'))
     const setRegion = (r) => { setRegionState(r); lsSet('token-stats:region', r) }
+    // v1.2.3: monthly cycle start day (pane parity) — same localStorage
+    // key convention, same web pattern. The module holder _monthStart
+    // feeds windowFor(); useLedger refetches automatically because the
+    // `since` dependency changes with it.
+    const [monthStart, setMonthStartState] = useState(initLSNum('token-stats:month_start', 1, 28, 1))
+    const setMonthStart = (n) => {
+      if (!Number.isInteger(n) || n < 1 || n > 28) return
+      setMonthStartState(n)
+      lsSet('token-stats:month_start', String(n))
+    }
     // Publish the current React state to the module-level holders BEFORE
     // any helper call below — t()/fmtCost()/fmtFull()/dayLabel()/estimateCost()
     // read these (web equivalent of the desktop atoms' LANG.get()).
     _lang = lang
     _currency = currency
     _region = region
+    _monthStart = monthStart
     const tableRef = useRef(null)
     const setAndSaveColWidths = (w) => { setColWidths(w); saveColWidths(w) }
 
@@ -2269,7 +2311,10 @@
           ...RANGE_PRESETS.map(p => h('button', {
               type: 'button',
               className: 'tsbtn' + (p.key === range ? ' on' : ''),
-              title: t(p.tip),
+              // v1.2.3: the 30d preset shows its actual cycle anchor —
+              // the start day is configurable, a static "from the 1st"
+              // tip would lie whenever it isn't the 1st.
+              title: p.key === 'month' ? t(p.tip) + ' · ' + windowLabel('month') : t(p.tip),
               onClick: () => setRange(p.key),
             }, p.label)),
           h('button', {
@@ -2302,6 +2347,20 @@
             setSeg([
               segBtn('🌐', region === 'global', () => setRegion('global')),
               segBtn('EU', region === 'eu', () => setRegion('eu')),
+            ]),
+            // v1.2.3: 30d cycle start — native select (28 days would wrap
+            // over two segmented rows); the trailing span mirrors the
+            // footer wording so the chosen day's effect is visible live.
+            setHead('settingsCycle'),
+            setSeg([
+              h('select', {
+                className: 'tsbtn',
+                style: { fontSize: '0.625rem', padding: '0.125rem 0.25rem', border: '1px solid var(--tsw-stroke)', background: 'transparent' },
+                title: t('cycleStartTip'),
+                value: monthStart,
+                onChange: (e) => { setMonthStart(Number(e.target.value)) },
+              }, MONTH_START_OPTIONS.map(n => h('option', { key: n, value: n }, _pad(n) + '.'))),
+              h('span', { style: { fontSize: '0.625rem', color: 'var(--tsw-t2)' } }, windowLabel('month')),
             ]),
             setHead('settingsSort'),
             setSeg([
