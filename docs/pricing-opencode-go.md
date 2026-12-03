@@ -45,6 +45,7 @@
 | Moonshot | Kimi K2.7 Code (`kimi-k2.7-code`) | 0.95 | 0.19 | 4 |
 | | Kimi K3 (`kimi-k3`) | 3 | 0.30 | 15 |
 | MiniMax | MiniMax M3 (`minimax-m3`) | 0.30 | 0.06 | 1.20 |
+| | MiniMax M4 (`minimax-m4`)⁹ | 0.80 | 0.05 | 3.10 |
 | Mistral | Mistral Large 4 (`mistral-large-4`)⁴ | 0.68 | 0.07 | 2.09 |
 | Meta | Muse Spark 1.2 Contributor (`muse-spark-1.2-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
 | | Muse Spark 1.3 Contributor (`muse-spark-1.3-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
@@ -82,6 +83,12 @@ doesn't carry it yet (statically built page, lags behind); the OpenCode
 Data page shows $1.20/$4.18 — observed usage cost, not the Go list price.
 Table follows the API. `open_weights: false` (unlike 5.3), multimodal
 (text/image/pdf input), 1M context.*
+⁹ *New in the 2026-12-03 evening catalog diff (GA day): MiniMax M4 —
+natively multimodal flagship (text/image/gif/webp input, 1M context,
+262k output, implicit cache, reasoning defaults to effort max).
+Go API list $0.80/$0.05/$3.10, no multiplier. The Console listing
+doesn't carry it yet — the static build still shows M3 at
+$0.30/$0.06/$1.20. Table follows the API.*
 
 ## List prices, sales documented
 

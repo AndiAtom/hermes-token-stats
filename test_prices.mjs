@@ -134,11 +134,15 @@ test('opencode-go unknown model stays null (never fabricate)', () => {
   assert.equal(c, null)
 })
 
-test('PRICES_OPENCODE_GO carries the full 36-entry catalog', () => {
-  // 31 paid models + glm-5.4 (03.12.2026) + beam-contributor ($0)
-  // + muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias (02.12.2026)
-  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 36)
+test('PRICES_OPENCODE_GO carries the full 37-entry catalog', () => {
+  // 33 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026) +
+  // beam-contributor ($0) + muse-spark-1.2/1.3-contributor +
+  // 'hy4' ledger-ID alias (02.12.2026)
+  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 37)
   assert.deepEqual(PRICES_OPENCODE_GO['glm-5.4'], { input: 1.40, cached: 0.26, output: 4.40 })
+  // minimax-m4: GA-day listing (03.12.2026 evening watch diff) — API
+  // list, the Console build still shows M3; table follows the API.
+  assert.deepEqual(PRICES_OPENCODE_GO['minimax-m4'], { input: 0.8, cached: 0.05, output: 3.1 })
   // spot checks against the Console listing (28.11.2026)
   assert.deepEqual(PRICES_OPENCODE_GO['claude-opus-5-5'], { input: 4, cached: 0.20, output: 20 })
   assert.deepEqual(PRICES_OPENCODE_GO['gpt-5.5-pro'], { input: 30, cached: 30, output: 180 })

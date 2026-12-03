@@ -745,7 +745,7 @@ PRICES_PROVIDER.nous = PRICES_OPENROUTER
 //    decision 2026-11-28: conservative, the sale is temporary); the
 //    discounted rates are documented on the entries and can be layered
 //    per-user via prices.json overrides if ever wanted.
-//    35 table entries (31 paid catalog models + beam-contributor $0 +
+//    37 table entries (33 paid catalog models + beam-contributor $0 +
 //    muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias). Known-$0
 //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
 //    stays reserved for genuinely unknown prices (Andi decision
@@ -783,6 +783,7 @@ const PRICES_OPENCODE_GO = {
   'kimi-k2.7-code': { input: 0.95, cached: 0.19, output: 4 },
   'kimi-k3': { input: 3, cached: 0.30, output: 15 },
   'minimax-m3': { input: 0.30, cached: 0.06, output: 1.20 },
+  'minimax-m4': { input: 0.8, cached: 0.05, output: 3.1 },  // API list 03.12.2026 (GA day); console does not list it yet — static build still shows M3
   'mistral-large-4': { input: 0.68, cached: 0.07, output: 2.09 },  // OpenCode listing sits below Mistral GA $0.70/$0.07/$2.10
   'muse-spark-1.2-contributor': { input: 0.1, cached: 0.002, output: 0.2 },  // contributor tier (training:true); API list 01.12.2026
   'muse-spark-1.3-contributor': { input: 0.1, cached: 0.002, output: 0.2 },
