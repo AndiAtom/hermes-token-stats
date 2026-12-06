@@ -1,9 +1,10 @@
 # Pricing — OpenCode Console / Go
 
-- **32 OpenCode Console / Go catalog models** at LIST prices plus 4 helper
-  entries (`beam-contributor` $0, Muse Spark 1.2/1.3 Contributor tiers,
-  `hy4` ledger-ID alias), model IDs verified against the Go API catalog
-  (last full diff 2026-12-03). Wired as
+- **33 OpenCode Console / Go catalog models** at LIST prices plus 5 helper
+  entries (`beam-contributor` $0, `subq-savant-1.4-free` $0 beta,
+  Muse Spark 1.2/1.3 Contributor tiers, `hy4` ledger-ID alias), model IDs
+  verified against the Go API catalog
+  (last full diff 2026-12-06). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
@@ -13,7 +14,7 @@
   $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
   misread as "free".
 
-## Full catalog (36 entries — USD list price per 1M tokens)
+## Full catalog (38 entries — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -52,6 +53,7 @@
 | Muse | Muse Wonder 1.0 (`muse-wonder-1.0`) | 4 | 0.20 | 20 |
 | Qwen (Alibaba) | Qwen 3.8 Flash (`qwen3.8-flash`) | 0.15 | 0.016 | 0.47 |
 | StepFun | Step 5 (`step-5`)⁵ | 1 | 0.10 | 2.70 |
+| Subquadratic | SubQ Savant 1.4 Free (`subq-savant-1.4-free`)¹⁰ | 0 | 0 | 0 |
 | Tencent | Hy4 Flash (`hy4-flash`)⁵ | 0.07 | 0.003 | 0.281 |
 | | Hy4 (`hy4`)⁷ — ledger-ID alias of `hy4-flash` | 0.07 | 0.003 | 0.281 |
 
@@ -89,6 +91,13 @@ natively multimodal flagship (text/image/gif/webp input, 1M context,
 Go API list $0.80/$0.05/$3.10, no multiplier. The Console listing
 doesn't carry it yet — the static build still shows M3 at
 $0.30/$0.06/$1.20. Table follows the API.*
+¹⁰ *New in the 2026-12-06 catalog diff (beta): SubQ Savant 1.4 Free —
+long-context reasoning model from Subquadratic (4M context, image/PDF
+input, implicit cache). Go API lists $0/$0/$0 with no
+`monthly_usage` Go allotment yet — priced $0 on purpose, see the
+'—' vs $0.00 policy above. The Console listing doesn't carry it yet
+(statically built page, lags behind); the `-free` suffix here matches
+the actual API price ($0), unlike the Muse Spark Contributor tiers.*
 
 ## List prices, sales documented
 
