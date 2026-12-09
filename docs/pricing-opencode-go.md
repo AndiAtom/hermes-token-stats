@@ -1,10 +1,11 @@
 # Pricing — OpenCode Console / Go
 
-- **33 OpenCode Console / Go catalog models** at LIST prices plus 5 helper
+- **33 OpenCode Console / Go catalog models** at LIST prices plus 6 helper
   entries (`beam-contributor` $0, `subq-savant-1.4-free` $0 beta,
+  `muse-ember-1.1-free` $0 free tier,
   Muse Spark 1.2/1.3 Contributor tiers, `hy4` ledger-ID alias), model IDs
   verified against the Go API catalog
-  (last full diff 2026-12-06). Wired as
+  (last full diff 2026-12-09). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
@@ -14,7 +15,7 @@
   $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
   misread as "free".
 
-## Full catalog (38 entries — USD list price per 1M tokens)
+## Full catalog (39 entries — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -50,7 +51,8 @@
 | Mistral | Mistral Large 4 (`mistral-large-4`)⁴ | 0.68 | 0.07 | 2.09 |
 | Meta | Muse Spark 1.2 Contributor (`muse-spark-1.2-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
 | | Muse Spark 1.3 Contributor (`muse-spark-1.3-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
-| Muse | Muse Wonder 1.0 (`muse-wonder-1.0`) | 4 | 0.20 | 20 |
+| Muse | Muse Ember 1.1 Free (`muse-ember-1.1-free`)¹¹ | 0 | 0 | 0 |
+| | Muse Wonder 1.0 (`muse-wonder-1.0`) | 4 | 0.20 | 20 |
 | Qwen (Alibaba) | Qwen 3.8 Flash (`qwen3.8-flash`) | 0.15 | 0.016 | 0.47 |
 | StepFun | Step 5 (`step-5`)⁵ | 1 | 0.10 | 2.70 |
 | Subquadratic | SubQ Savant 1.4 Free (`subq-savant-1.4-free`)¹⁰ | 0 | 0 | 0 |
@@ -98,6 +100,11 @@ input, implicit cache). Go API lists $0/$0/$0 with no
 '—' vs $0.00 policy above. The Console listing doesn't carry it yet
 (statically built page, lags behind); the `-free` suffix here matches
 the actual API price ($0), unlike the Muse Spark Contributor tiers.*
+¹¹ *New in the 2026-12-09 catalog diff: Muse Ember 1.1 Free — free tier
+of the Muse Ember family. The Go API lists $0/$0/$0 and the docs catalog
+model list carries it with 'Free' pricing. Priced $0 on purpose, see
+the '—' vs $0.00 policy above. The Console listing doesn't carry it
+yet (statically built page, lags behind).*
 
 ## List prices, sales documented
 

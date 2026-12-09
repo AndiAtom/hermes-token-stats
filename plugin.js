@@ -745,9 +745,9 @@ PRICES_PROVIDER.nous = PRICES_OPENROUTER
 //    decision 2026-11-28: conservative, the sale is temporary); the
 //    discounted rates are documented on the entries and can be layered
 //    per-user via prices.json overrides if ever wanted.
-//    38 table entries (33 paid catalog models + beam-contributor and
-//    subq-savant-1.4-free at $0 + muse-spark-1.2/1.3-contributor +
-//    'hy4' ledger-ID alias). Known-$0
+//    39 table entries (33 paid catalog models + beam-contributor,
+//    subq-savant-1.4-free and muse-ember-1.1-free at $0 +
+//    muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias). Known-$0
 //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
 //    stays reserved for genuinely unknown prices (Andi decision
 //    02.12.2026). Provider key 'opencode-go' matches billing_provider
@@ -786,6 +786,7 @@ const PRICES_OPENCODE_GO = {
   'minimax-m3': { input: 0.30, cached: 0.06, output: 1.20 },
   'minimax-m4': { input: 0.8, cached: 0.05, output: 3.1 },  // API list 03.12.2026 (GA day); console does not list it yet — static build still shows M3
   'mistral-large-4': { input: 0.68, cached: 0.07, output: 2.09 },  // OpenCode listing sits below Mistral GA $0.70/$0.07/$2.10
+  'muse-ember-1.1-free': { input: 0, cached: 0, output: 0 },  // free-tier model (Muse Ember family); API list $0/$0/$0 (09.12.2026), docs catalog lists 'Free' — priced $0 so the UI shows $0.00; console build does not list it yet
   'muse-spark-1.2-contributor': { input: 0.1, cached: 0.002, output: 0.2 },  // contributor tier (training:true); API list 01.12.2026
   'muse-spark-1.3-contributor': { input: 0.1, cached: 0.002, output: 0.2 },
   'muse-wonder-1.0': { input: 4, cached: 0.20, output: 20 },
