@@ -222,6 +222,7 @@
     'zai-glm-5': { input: 1.40, cached: 0.14, output: 4.40 },      // API alias, same listing
     'zai-glm-5-3-flash': { input: 0.15, cached: 0.03, output: 0.50 },  // Z.ai GLM 5.3 Flash, official listing 24.10.2026
     'deepseek-v4-1-flash-1017': { input: 0.30, cached: 0.007, output: 1.20 },  // DeepSeek V4.1 Flash 1017, official listing 28.10.2026 (Public Preview, regular list price — no sale)
+    'deepseek-v4-1-flash-1214': { input: 0.30, cached: 0.007, output: 1.20 },  // DeepSeek V4.1 Flash 1214 (GA refresh of 1017, 12.12.2026) — Mistral docs build still lists 1017; same list assumed, OpenCode API cost-node confirms input/output unchanged (re-verified 14.12.2026). Re-verify cached when Mistral rolls its listing to 1214.
     'glm-5-2': { input: 1.40, cached: 0.14, output: 4.40 },
     // OpenCode Console model IDs (dotted style — Z.ai/La Plateforme serve the
     // hyphenated aliases above, so these IDs arrive ONLY from OpenCode traffic;

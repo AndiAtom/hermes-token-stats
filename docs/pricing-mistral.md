@@ -3,9 +3,11 @@
 Full coverage of all token-billed models on La Plateforme, cross-checked
 against the live `/v1/models` API. Prices are USD list price per 1M tokens
 (input / cached / output). The built-in `PRICES` table in `plugin.js`
-carries 49 entries including fixed-version aliases.
+carries 50 entries including fixed-version aliases.
 
-Verified against <https://docs.mistral.ai/inference/pricing> (2026-10-28).
+Verified against <https://docs.mistral.ai/inference/pricing> (2026-10-28;
+the `deepseek-v4-1-flash-1214` alias was re-verified 2026-12-14 via OpenCode's
+API cost-node — Mistral's docs build lags and still lists the 1017 preview).
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -21,12 +23,13 @@ Verified against <https://docs.mistral.ai/inference/pricing> (2026-10-28).
 | Third-party | Z.ai GLM 5.3 / 5.2 (`zai-glm-latest`) | 1.40 | 0.14 | 4.40 |
 | | Z.ai GLM 5.3 Flash (`zai-glm-5-3-flash`) | 0.15 | 0.03 | 0.50 |
 | | DeepSeek V4.1 Flash 1017 (`deepseek-v4-1-flash-1017`) | 0.30 | 0.007 | 1.20 |
+| | DeepSeek V4.1 Flash 1214 (`deepseek-v4-1-flash-1214`)³ | 0.30 | 0.007 | 1.20 |
 | Embeddings | Codestral Embed / Mistral Embed | 0.15 / 0.10 | 10% of input | — (input-only) |
 | Free | Leanstral 1.5, Mistral Moderation 2 | 0.00 | 0.00 | 0.00 |
 
 Fixed-version API aliases (e.g. `mistral-medium-2604`, `ministral-8b-2512`,
 `codestral-2508`, `zai-glm-5-3`) are priced identically to their `-latest`
-aliases — 45 entries total in `PRICES`.
+aliases — 50 entries total in `PRICES`.
 
 ¹ *Magistral is deprecated on the API (replacements: Medium 3.5 / Small 4) —
 legacy list prices, no longer on the official page. Voxtral Small likewise
@@ -36,6 +39,13 @@ removed from the page; last verified list price (Sep 2026).*
 ($0.68/$0.07/$2.09). We deliberately track the regular list price instead:
 the estimate is a PAYG-equivalent, not a mirror of a time-limited discount —
 preview pricing expires, list prices don't.*
+
+³ *DeepSeek V4.1 Flash 1214 is the GA refresh of the 1017 Public Preview
+(12.12.2026). Mistral's docs build lags and still lists 1017 at the time of
+writing, so the 1017 list carries over; OpenCode's API cost-node confirms
+input/output unchanged. Re-verify against the Mistral listing once it rolls
+to 1214 — the OpenCode console cache-read list ($0.006) differs slightly from
+Mistral's ($0.007).*
 
 **Not priced** (non-token billing, `estimateCost()` → `null` → pane shows `—`):
 Voxtral Mini Transcribe ($/min), Voxtral TTS ($/M chars), Mistral OCR ($/1000
