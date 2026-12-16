@@ -746,7 +746,7 @@ PRICES_PROVIDER.nous = PRICES_OPENROUTER
 //    decision 2026-11-28: conservative, the sale is temporary); the
 //    discounted rates are documented on the entries and can be layered
 //    per-user via prices.json overrides if ever wanted.
-//    39 table entries (33 paid catalog models + beam-contributor,
+//    40 table entries (34 paid catalog models + beam-contributor,
 //    subq-savant-1.4-free and muse-ember-1.1-free at $0 +
 //    muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias). Known-$0
 //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
@@ -762,6 +762,7 @@ const PRICES_OPENCODE_GO = {
   'claude-sonnet-5-5': { input: 2, cached: 0.20, output: 10 },
   'deepseek-v4-pro': { input: 1.74, cached: 0.145, output: 3.48 },
   'deepseek-v4.1-flash': { input: 0.30, cached: 0.006, output: 1.20 },  // list price; active 60% launch sale: $0.12/$0.0024/$0.48
+  'deepseek-v4.1-flash-fast': { input: 0.60, cached: 0.012, output: 2.40 },  // fast serving tier of deepseek-v4.1-flash (API list 16.12.2026); API basis $0.30/$0.006/$1.20 carries the base's weekday x2 peak multipliers — entered at list (basis x 2; relation verified on the base via console); console does not list it yet
   'gemini-3.5-flash-lite': { input: 0.30, cached: 0.03, output: 2.50 },
   'gemini-3.8-flash': { input: 1.50, cached: 0.15, output: 7.50 },
   'gemini-4-argon': { input: 4, cached: 0.20, output: 20 },  // API list 29.11.2026: planned 2x multiplier (from 2026-12-01) pre-rolled into base; console lags at $2/$10

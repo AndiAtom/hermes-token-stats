@@ -1,11 +1,11 @@
 # Pricing — OpenCode Console / Go
 
-- **33 OpenCode Console / Go catalog models** at LIST prices plus 6 helper
+- **34 OpenCode Console / Go catalog models** at LIST prices plus 6 helper
   entries (`beam-contributor` $0, `subq-savant-1.4-free` $0 beta,
   `muse-ember-1.1-free` $0 free tier,
   Muse Spark 1.2/1.3 Contributor tiers, `hy4` ledger-ID alias), model IDs
   verified against the Go API catalog
-  (last full diff 2026-12-09). Wired as
+  (last full diff 2026-12-16). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
@@ -15,7 +15,7 @@
   $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
   misread as "free".
 
-## Full catalog (39 entries — USD list price per 1M tokens)
+## Full catalog (40 entries — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -26,6 +26,7 @@
 | | Claude Sonnet 5.5 (`claude-sonnet-5-5`) | 2 | 0.20 | 10 |
 | DeepSeek | DeepSeek V4 Pro (`deepseek-v4-pro`) | 1.74 | 0.145 | 3.48 |
 | | DeepSeek V4.1 Flash (`deepseek-v4.1-flash`)¹ | 0.30 | 0.006 | 1.20 |
+| | DeepSeek V4.1 Flash Fast (`deepseek-v4.1-flash-fast`)¹² | 0.60 | 0.012 | 2.40 |
 | Google | Gemini 3.5 Flash Lite (`gemini-3.5-flash-lite`) | 0.30 | 0.03 | 2.50 |
 | | Gemini 3.8 Flash (`gemini-3.8-flash`) | 1.50 | 0.15 | 7.50 |
 | | Gemini 4 Argon (`gemini-4-argon`)² | 4 | 0.20 | 20 |
@@ -105,6 +106,18 @@ of the Muse Ember family. The Go API lists $0/$0/$0 and the docs catalog
 model list carries it with 'Free' pricing. Priced $0 on purpose, see
 the '—' vs $0.00 policy above. The Console listing doesn't carry it
 yet (statically built page, lags behind).*
+¹² *New in the 2026-12-16 catalog diff: DeepSeek V4.1 Flash Fast — fast
+serving tier of the base `deepseek-v4.1-flash` (same canonical model,
+`deepseek/deepseek-v4.1-flash-1214`), released 2026-12-15. The Go API
+basis is $0.30/$0.006/$1.20 and carries the base family's weekday ×2
+peak multipliers (Mo–Fr 01:00–04:00 + 06:00–10:00 UTC), so the table
+holds basis × 2 = list — the basis-to-list relation verified on the
+base itself (console lists the base at $0.30/$0.006/$1.20). The
+Console listing doesn't carry the Fast tier yet (statically built
+page, lags behind). Same modalities/limits as the base; additionally
+its reasoning can be toggled off entirely (`reasoning.toggle`), which
+the base variant cannot. Go allowance: 80/month on Go Plus vs 200 for
+the base — the fast tier burns allowance 2.5× faster for lower latency.*
 
 ## List prices, sales documented
 
