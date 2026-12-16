@@ -1,8 +1,7 @@
 # Pricing — OpenCode Console / Go
 
-- **34 OpenCode Console / Go catalog models** at LIST prices plus 6 helper
+- **35 OpenCode Console / Go catalog models** at LIST prices plus 5 helper
   entries (`beam-contributor` $0, `subq-savant-1.4-free` $0 beta,
-  `muse-ember-1.1-free` $0 free tier,
   Muse Spark 1.2/1.3 Contributor tiers, `hy4` ledger-ID alias), model IDs
   verified against the Go API catalog
   (last full diff 2026-12-16). Wired as
@@ -52,7 +51,7 @@
 | Mistral | Mistral Large 4 (`mistral-large-4`)⁴ | 0.68 | 0.07 | 2.09 |
 | Meta | Muse Spark 1.2 Contributor (`muse-spark-1.2-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
 | | Muse Spark 1.3 Contributor (`muse-spark-1.3-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
-| Muse | Muse Ember 1.1 Free (`muse-ember-1.1-free`)¹¹ | 0 | 0 | 0 |
+| Muse | Muse Ember 1.1 (`muse-ember-1.1`)¹¹ | 0.07 | 0.002 | 0.35 |
 | | Muse Wonder 1.0 (`muse-wonder-1.0`) | 4 | 0.20 | 20 |
 | Qwen (Alibaba) | Qwen 3.8 Flash (`qwen3.8-flash`) | 0.15 | 0.016 | 0.47 |
 | StepFun | Step 5 (`step-5`)⁵ | 1 | 0.10 | 2.70 |
@@ -101,11 +100,13 @@ input, implicit cache). Go API lists $0/$0/$0 with no
 '—' vs $0.00 policy above. The Console listing doesn't carry it yet
 (statically built page, lags behind); the `-free` suffix here matches
 the actual API price ($0), unlike the Muse Spark Contributor tiers.*
-¹¹ *New in the 2026-12-09 catalog diff: Muse Ember 1.1 Free — free tier
-of the Muse Ember family. The Go API lists $0/$0/$0 and the docs catalog
-model list carries it with 'Free' pricing. Priced $0 on purpose, see
-the '—' vs $0.00 policy above. The Console listing doesn't carry it
-yet (statically built page, lags behind).*
+¹¹ *New in the 2026-12-16 catalog diff: Muse Ember 1.1 — paid entry
+replacing the free tier `muse-ember-1.1-free` (added 2026-12-09), which
+left the API catalog. Go API list $0.07/$0.002/$0.35 with no
+multiplier. The docs catalog still lists the free tier ('Free', limited
+time, limited regions) and the Console listing doesn't carry the model
+yet (statically built page, lags behind). The old free key was removed —
+no ledger rows ever billed under it.*
 ¹² *New in the 2026-12-16 catalog diff: DeepSeek V4.1 Flash Fast — fast
 serving tier of the base `deepseek-v4.1-flash` (same canonical model,
 `deepseek/deepseek-v4.1-flash-1214`), released 2026-12-15. The Go API

@@ -135,10 +135,9 @@ test('opencode-go unknown model stays null (never fabricate)', () => {
 })
 
 test('PRICES_OPENCODE_GO carries the full 40-entry catalog', () => {
-  // 34 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026;
-  // + deepseek-v4.1-flash-fast, 16.12.2026) +
+  // 35 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026;
+  // + deepseek-v4.1-flash-fast, 16.12.2026; + muse-ember-1.1, 16.12.2026) +
   // beam-contributor ($0) + subq-savant-1.4-free ($0, 06.12.2026) +
-  // muse-ember-1.1-free ($0, 09.12.2026) +
   // muse-spark-1.2/1.3-contributor +
   // 'hy4' ledger-ID alias (02.12.2026)
   assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 40)
@@ -146,9 +145,11 @@ test('PRICES_OPENCODE_GO carries the full 40-entry catalog', () => {
   // subq-savant-1.4-free: GA-day $0 beta listing (06.12.2026 watch diff) —
   // API cost node is the source, the Console build does not list it yet.
   assert.deepEqual(PRICES_OPENCODE_GO['subq-savant-1.4-free'], { input: 0, cached: 0, output: 0 })
-  // muse-ember-1.1-free: free tier (09.12.2026 watch diff) — API cost node
-  // $0/$0/$0 and the docs catalog lists 'Free'; Console build lags.
-  assert.deepEqual(PRICES_OPENCODE_GO['muse-ember-1.1-free'], { input: 0, cached: 0, output: 0 })
+  // muse-ember-1.1: paid entry since 16.12.2026 (API list $0.07/$0.002/$0.35) —
+  // replaces the free tier muse-ember-1.1-free (09.12.2026), which left the
+  // catalog; no legacy ledger rows ever billed under it. Console build lags.
+  assert.deepEqual(PRICES_OPENCODE_GO['muse-ember-1.1'], { input: 0.07, cached: 0.002, output: 0.35 })
+  assert.equal(PRICES_OPENCODE_GO['muse-ember-1.1-free'], undefined)
   assert.deepEqual(PRICES_OPENCODE_GO['glm-5.4'], { input: 1.40, cached: 0.26, output: 4.40 })
   // minimax-m4: GA-day listing (03.12.2026 evening watch diff) — API
   // list, the Console build still shows M3; table follows the API.
