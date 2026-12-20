@@ -6,7 +6,7 @@
 >
 > | Path | What |
 > |---|---|
-> | `plugin.js` | **Desktop plugin** — statusbar chip + pane (runs in the Hermes desktop app and the Hermes WebApp) |
+> | `plugin.js` | **Desktop plugin** — statusbar chip + stats page (runs in the Hermes desktop app and the Hermes WebApp) |
 > | `backend/` | **Backend stack** — known-ledger daemon (systemd), plugin backend routes (`/api/plugins/token-stats/`), web dashboard pane entry, installer |
 > | `docs/`, `test_*.mjs`, `backend/test_*.py` | Mockup, pricing/i18n tests, backend test suites |
 >
@@ -23,7 +23,7 @@
   </picture>
 </p>
 
-Hermes Desktop plugin: statusbar chip + pane for per-session token usage.
+Hermes Desktop plugin: statusbar chip + stats page for per-session token usage.
 
 The left-rail glyph (the plugin's nav row in the desktop app and the
 WebApp) is a pixelarticons-style redraw of the README motif — open book
@@ -81,7 +81,9 @@ Every metric is toggleable via a click menu on the chip (popover, ●/○ state)
 the selection persists via `ctx.storage` (`hermes.plugin.token-stats.chipShow`)
 across app restarts. At least one metric stays visible — hiding all is blocked.
 
-**Pane** (`panes` area): per-window token history for all sessions —
+**Stats page** (route `/token-stats`, **Token Stats** row in the leftmost
+rail/sidebar since v1.3.0 — was a docked `panes` tile before): per-window
+token history for all sessions —
 known-ledger data via `ctx.rest` (very old Hermes installs without plugin
 backend support fall back to live-only). Since v4.4:
 - **Calendar range presets**: 1d (today), 5d (Mon–Fri workweek), 7d (calendar
@@ -95,7 +97,8 @@ backend support fall back to live-only). Since v4.4:
 - **Collapsible day groups** with per-day totals; today expanded by default
 - **Per-model, per-subagent and per-aux-task breakdown lists** (footer
   toggles, bottom-pinned, with relative size bars; aux tasks = auxiliary
-  API calls like background review, compression, vision, title generation)
+  API calls like background review, compression, vision, title generation;
+  expanded by default on wide screens, collapsed below 640px)
 - **Drag-resizable columns**: grab the right edge of any header cell
   (except the last) — widths persist across app restarts via
   `ctx.storage` (`hermes.plugin.token-stats.colWidths`)
@@ -383,14 +386,24 @@ it manually:
 hermes plugins enable tokenstats
 ```
 
-## Hermes WebApp pane (early support)
+## Hermes WebApp (first-class since v1.3.0)
 
 Since Hermes v0.22.6 the gateway can also serve the **WebApp** — the full
 desktop bundle in the browser (gateway port 9120), a third surface next to
-the packaged desktop app and the web dashboard. The desktop plugin runs
-there **as-is**: pane and statusbar chip render and work in the WebApp
-already (rudimentary — first-class support is planned for v1.4, see
-roadmap).
+the packaged desktop app and the web dashboard. Since v1.3.0 the WebApp is
+a first-class surface built against the Hermes v1.0.0 redesign:
+
+- **Full page, not a docked pane:** the table mounts at `/token-stats`
+  with a **Token Stats** row in the leftmost rail/sidebar (and its own
+  rail glyph — open book + rising step line, drawn on the redesign's
+  pixelarticons grid). The same page answers in the desktop app; the old
+  fixed-380px right pane is gone.
+- **Statusbar chip:** renders where the shell shows statusbar items (in
+  the redesign: the rail's System popover, Advanced mode).
+- **Mobile-aware defaults:** below 640 px (phone / narrow browser) the
+  Models / Sub-Agents / Aux-Tasks breakdowns start collapsed so the
+  session table stays on screen; wide screens start expanded. The footer
+  links toggle either way (state stays session-local).
 
 Install via the installer's client-only mode (on the Hermes host):
 
@@ -661,7 +674,43 @@ commit `326a488`, 23 findings triaged: fixed / accepted)
   (a history rewrite would trade a cosmetic finding for destructive
   history surgery).
 
-**v1.3.0 (planned)** — scope: consumer tracking + the native "hermes proxy"
+**v1.3.0 (shipped)** — first-class **Hermes WebApp** support (the
+browser-hosted desktop served by the gateway, Hermes ≥ v0.22.6; built
+against the Hermes v1.0.0 redesign baseline):
+
+> **Un-frozen (2026-12-09):** the announced Hermes Desktop redesign
+> shipped as Hermes v1.0.0 (stable, 2026-12-08) — chip + pane verified
+> live on the new interface (2026-12-08, re-verified with
+> v1.2.3.261209 on 2026-12-09). v1.3.0 builds against the NEW UI, which
+> is the baseline now, not a moving target.
+
+- **Full-page destination instead of a docked pane:** the table mounts at
+  `/token-stats` with a **Token Stats** row in the leftmost rail/sidebar
+  (`ROUTES_AREA` + `SIDEBAR_NAV_AREA`, same pattern as the quota plugin).
+  The old fixed-380px right pane is gone — which is also the mobile fix:
+  the page fills the viewport with a centered max-width column instead of
+  assuming a pane tile's geometry.
+- **Own rail glyph:** the README motif (open book + rising step line),
+  redrawn on the redesign's pixelarticons grid (24×24, 2-unit blocks,
+  `currentColor`) and painted via CSS mask on a plugin-unique codicon
+  name — the plain `graph` codicon collided with the quota plugin
+  (`pulse`) in the portal rail: both map to `chart-line`.
+- **Mobile-aware default views:** below the 640px narrow breakpoint
+  (`host.state.viewport.narrow`) the Models / Sub-Agents / Aux-Tasks
+  breakdowns start collapsed, wide screens start expanded; the footer
+  links toggle either way (state stays session-local).
+- **SESSION header actually sorts:** activity sort now honors asc/desc
+  (asc = oldest activity first, live-only rows without a timestamp stay
+  last). Desktop plugin + web dashboard kept in lockstep by
+  `test_sort.mjs` (drift-guard over both copies).
+- **Documented install path:** the *Hermes WebApp* section documents the
+  one-command client-only install on the Hermes host plus the WebApp
+  reload (a full-stack install covers it as well).
+
+> Renumbering: the WebApp slot shipped first, so it takes the next free
+> minor (`v1.3.0`); consumer tracking + hermes-proxy moves to `v1.4.0`.
+
+**v1.4.0 (planned)** — scope: consumer tracking + the native "hermes proxy"
 
 - **hermes-proxy integration:** `hermes proxy` (local OpenAI-compatible
   forwarder to OAuth providers — external apps point at it with any bearer
@@ -682,26 +731,6 @@ commit `326a488`, 23 findings triaged: fixed / accepted)
   existing state.db ledger, unchanged. If the native hermes-proxy route
   covers the real-world use cases, LiteLLM can stay parked — decide at
   build time which (or both) paths ship.
-
-**v1.4.0 (planned)** — first-class **Hermes WebApp** support (the
-browser-hosted desktop served by the gateway, Hermes ≥ v0.22.6). The pane
-and chip already render and work in the WebApp as-is (see *Hermes WebApp
-pane* above); v1.4 turns that into first-class support:
-
-> **Un-frozen (2026-12-09):** the announced Hermes Desktop redesign
-> shipped as Hermes v1.0.0 (stable, 2026-12-08) — chip + pane verified
-> live on the new interface (2026-12-08, re-verified with
-> v1.2.3.261209 on 2026-12-09). v1.4.0 builds against the NEW UI, which
-> is the baseline now, not a moving target.
-
-- **Mobile interface** — the WebApp is the natural surface for phones;
-  the pane needs responsive treatment for small screens (the fixed 380px
-  desktop-pane geometry does not translate to a phone browser)
-- **Documented, smooth install path** — today the WebApp pane is
-  installed by the installer's client-only mode (plugin.js to
-  `~/.hermes/desktop-plugins/token-stats/` on the Hermes host) plus a
-  WebApp reload; v1.4 documents this path properly and makes it a
-  one-step flow
 
 **v2.0.0 (planned, far future)** — cross-platform support:
 
