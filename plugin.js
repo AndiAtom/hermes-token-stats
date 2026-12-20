@@ -1,5 +1,5 @@
 /**
- * Token Stats — statusbar chip + pane showing per-session token usage.
+ * Token Stats — statusbar chip + page showing per-session token usage.
  *
  * @version v1.2.3.261220_1
  *
@@ -7,13 +7,16 @@
  * cache, context, cost, calls) is toggleable via a click menu on the chip;
  * the selection persists via ctx.storage across app restarts.
  *
- * Pane: table of all sessions with token totals, updated via session.usage events.
+ * Table: all sessions with token totals, updated via session.usage events.
+ * Mounted as the full page at /token-stats with a row in the leftmost
+ * sidebar/rail (ROUTES_AREA + SIDEBAR_NAV_AREA, same pattern as the quota
+ * plugin) — the former docked right pane is gone.
  *
  * Saves to: ~/.hermes/desktop-plugins/token-stats/plugin.js
  * Reload: ⌘K → "Reload desktop plugins"
  */
 
-import { host, useValue, useQuery, atom } from '@hermes/plugin-sdk'
+import { host, useValue, useQuery, atom, ROUTES_AREA, SIDEBAR_NAV_AREA } from '@hermes/plugin-sdk'
 import { useEffect, useState } from 'react'
 import { jsx, jsxs } from 'react/jsx-runtime'
 
@@ -2423,7 +2426,12 @@ function useAnomalies(sids) {
   return out
 }
 
-function TokenPane() {
+// `page` mounts the table as a full page (left-rail route, like the quota
+// plugin) instead of the former docked right pane tile: same body, centered
+// column with a max width so the percentage columns don't stretch across an
+// ultrawide window. Everything inside takes its width from the container, so
+// the only page-mode difference is this wrapper.
+function TokenPane({ page = false } = {}) {
   // Durable focused id (ledger rows carry state.db ids) for the focused-row
   // highlight + breakdown overlay. The runtime id never matched a ledger row,
   // so the highlight silently never fired — fixed alongside the chip bug.
@@ -2775,6 +2783,10 @@ function TokenPane() {
 
   return jsxs('div', {
     className: 'flex h-full flex-col gap-2 p-3 text-xs overflow-hidden',
+    'data-token-stats-layout': page ? 'page' : 'pane',
+    // Page mode: centered column capped at a readable width (the page tile is
+    // the full workspace width; the docked pane was 380px by design).
+    ...(page ? { style: { width: '100%', maxWidth: '1100px', marginInline: 'auto', boxSizing: 'border-box' } } : {}),
     children: [
       // Header + history window selector
       jsxs('div', {
@@ -3557,13 +3569,22 @@ export default {
       render: () => jsx(TokenChip, {})
     })
 
-    // Pane — full session table
+    // Full page at /token-stats + a row in the leftmost sidebar/rail
+    // (SIDEBAR_NAV_AREA) — the same pattern the quota plugin uses. The old
+    // docked right pane ('panes', placement 'right') is gone: the table is
+    // now a page destination, not a sidebar tile (Andi 20.12.2026).
     ctx.register({
-      id: 'pane',
-      area: 'panes',
+      id: 'page',
+      area: ROUTES_AREA,
       title: 'Token Stats Ledger',
-      data: { placement: 'right', width: '380px' },
-      render: () => jsx(TokenPane, {})
+      data: { path: '/token-stats' },
+      render: () => jsx(TokenPane, { page: true })
+    })
+    ctx.register({
+      id: 'nav',
+      area: SIDEBAR_NAV_AREA,
+      order: 90,
+      data: { path: '/token-stats', label: 'Token Stats', codicon: 'graph' }
     })
   }
 }
