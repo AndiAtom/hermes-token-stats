@@ -1707,20 +1707,31 @@ const sortDir = atom('desc')
 // visible, only the group's session rows are hidden. Session-local.
 const collapsedDays = atom({})
 
+// Mobile default (Andi 20.12.2026, WebApp v1.4.0): the narrow viewport
+// (phone browser / narrow desktop window — host.state.viewport.narrow,
+// < 640px in both shells) starts with the three breakdown lists COLLAPSED
+// so the session table stays on screen; wide/desktop keeps them expanded.
+// Read once at module load: this is the initial default only — the footer
+// links still toggle per session and the state stays session-local.
+const narrowAtLoad = (() => {
+  try { return Boolean(host.state.viewport.get().narrow) } catch (e) { return false }
+})()
+const defaultListsOpen = !narrowAtLoad
+
 // Model list (footer toggle): true → the pane renders the per-model
-// breakdown table above the session list. Session-local, default ON
-// (Andi 20.12.2026 — default expanded; the footer link still toggles).
-const modelListOpen = atom(true)
+// breakdown table above the session list. Session-local, default ON on
+// desktop, OFF on narrow/mobile (Andi 20.12.2026 — footer link toggles).
+const modelListOpen = atom(defaultListsOpen)
 
 // Subagent list (footer toggle): same UX as the model list — bottom-pinned
-// breakdown over the active window. Session-local, default ON.
-const subListOpen = atom(true)
+// breakdown over the active window. Session-local, same default.
+const subListOpen = atom(defaultListsOpen)
 
 // Aux-task list (footer toggle): same UX as the model list — bottom-pinned
 // breakdown of auxiliary API calls (task != '', e.g. background_review,
 // compression, vision, title_generation, approval) over the active window.
-// Session-local, default ON.
-const auxListOpen = atom(true)
+// Session-local, same default.
+const auxListOpen = atom(defaultListsOpen)
 
 // Histogram metric (pane): 'tokens' | 'cost' — what the bar heights measure.
 // Session-local, default tokens. Tooltip always shows BOTH values.

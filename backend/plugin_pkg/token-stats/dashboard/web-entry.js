@@ -1904,15 +1904,20 @@
     return state
   }
 
+  // Mobile default (20.12.2026): same rule as the desktop plugin — below
+  // the 640px narrow breakpoint the breakdown lists start collapsed, wide
+  // screens start expanded. Initial value only (state stays session-local).
+  const NARROW_INIT = typeof window !== 'undefined' && window.innerWidth < 640
+
   function TokenStatsWeb() {
     injectStyle()
     const [range, setRange] = useState('month')
     const [sortBy, setSortBy] = useState('activity') // activity | in | cached | out | cost
     const [sortDir, setSortDir] = useState('desc')
     const [collapsedDays, setCollapsedDays] = useState({})
-    const [modelOpen, setModelOpen] = useState(true) // default expanded (Andi 20.12.2026)
-    const [subOpen, setSubOpen] = useState(true)
-    const [auxOpen, setAuxOpen] = useState(true)
+    const [modelOpen, setModelOpen] = useState(!NARROW_INIT) // expanded desktop, collapsed narrow
+    const [subOpen, setSubOpen] = useState(!NARROW_INIT)
+    const [auxOpen, setAuxOpen] = useState(!NARROW_INIT)
     const [histMetric, setHistMetric] = useState('tokens') // 'tokens' | 'cost'
     const [reload, setReload] = useState(0)
     // v1.2.0: settings view (pane parity) — flips the body stack for the
