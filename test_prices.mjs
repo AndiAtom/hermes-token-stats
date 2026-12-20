@@ -134,13 +134,19 @@ test('opencode-go unknown model stays null (never fabricate)', () => {
   assert.equal(c, null)
 })
 
-test('PRICES_OPENCODE_GO carries the full 40-entry catalog', () => {
-  // 35 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026;
-  // + deepseek-v4.1-flash-fast, 16.12.2026; + muse-ember-1.1, 16.12.2026) +
+test('PRICES_OPENCODE_GO carries the full 43-entry catalog', () => {
+  // 38 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026;
+  // + deepseek-v4.1-flash-fast, 16.12.2026; + muse-ember-1.1, 16.12.2026;
+  // + glm-5.3-fast + kimi-k3.1-pro + kimi-k3.1-pro-fast, 20.12.2026) +
   // beam-contributor ($0) + subq-savant-1.4-free ($0, 06.12.2026) +
   // muse-spark-1.2/1.3-contributor +
   // 'hy4' ledger-ID alias (02.12.2026)
-  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 40)
+  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 43)
+  // 20.12.2026 watch diff: fast serving tiers (temporary, limited time per
+  // docs) at 2x their base list price; console + docs confirm both rows.
+  assert.deepEqual(PRICES_OPENCODE_GO['glm-5.3-fast'], { input: 2.80, cached: 0.52, output: 8.80 })
+  assert.deepEqual(PRICES_OPENCODE_GO['kimi-k3.1-pro'], { input: 2, cached: 0.20, output: 10 })
+  assert.deepEqual(PRICES_OPENCODE_GO['kimi-k3.1-pro-fast'], { input: 4, cached: 0.40, output: 20 })
   assert.deepEqual(PRICES_OPENCODE_GO['deepseek-v4.1-flash-fast'], { input: 0.60, cached: 0.012, output: 2.40 })
   // subq-savant-1.4-free: GA-day $0 beta listing (06.12.2026 watch diff) —
   // API cost node is the source, the Console build does not list it yet.

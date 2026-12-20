@@ -1,10 +1,10 @@
 # Pricing — OpenCode Console / Go
 
-- **35 OpenCode Console / Go catalog models** at LIST prices plus 5 helper
+- **38 OpenCode Console / Go catalog models** at LIST prices plus 5 helper
   entries (`beam-contributor` $0, `subq-savant-1.4-free` $0 beta,
   Muse Spark 1.2/1.3 Contributor tiers, `hy4` ledger-ID alias), model IDs
   verified against the Go API catalog
-  (last full diff 2026-12-16). Wired as
+  (last full diff 2026-12-20). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
@@ -14,7 +14,7 @@
   $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
   misread as "free".
 
-## Full catalog (40 entries — USD list price per 1M tokens)
+## Full catalog (43 entries — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -30,6 +30,7 @@
 | | Gemini 3.8 Flash (`gemini-3.8-flash`) | 1.50 | 0.15 | 7.50 |
 | | Gemini 4 Argon (`gemini-4-argon`)² | 4 | 0.20 | 20 |
 | Z.ai | GLM 5.3 (`glm-5.3`)³ | 1.40 | 0.26 | 4.40 |
+| | GLM 5.3 Fast (`glm-5.3-fast`)¹³ | 2.80 | 0.52 | 8.80 |
 | | GLM 5.3 Flash (`glm-5.3-flash`) | 0.15 | 0.03 | 0.50 |
 | | GLM 5.4 (`glm-5.4`)⁸ | 1.40 | 0.26 | 4.40 |
 | xAI | Grok 4.7 (`grok-4.7`) | 2 | 0.50 | 6 |
@@ -46,6 +47,8 @@
 | | GPT-6.1 Sol (`gpt-6.1-sol`) | 2 | 0.10 | 10 |
 | Moonshot | Kimi K2.7 Code (`kimi-k2.7-code`) | 0.95 | 0.19 | 4 |
 | | Kimi K3 (`kimi-k3`) | 3 | 0.30 | 15 |
+| | Kimi K3.1 Pro (`kimi-k3.1-pro`)¹⁴ | 2 | 0.20 | 10 |
+| | Kimi K3.1 Pro Fast (`kimi-k3.1-pro-fast`)¹⁵ | 4 | 0.40 | 20 |
 | MiniMax | MiniMax M3 (`minimax-m3`) | 0.30 | 0.06 | 1.20 |
 | | MiniMax M4 (`minimax-m4`)⁹ | 0.80 | 0.05 | 3.10 |
 | Mistral | Mistral Large 4 (`mistral-large-4`)⁴ | 0.68 | 0.07 | 2.09 |
@@ -119,6 +122,29 @@ page, lags behind). Same modalities/limits as the base; additionally
 its reasoning can be toggled off entirely (`reasoning.toggle`), which
 the base variant cannot. Go allowance: 80/month on Go Plus vs 200 for
 the base — the fast tier burns allowance 2.5× faster for lower latency.*
+¹³ *New in the 2026-12-20 catalog diff: GLM 5.3 Fast — fast serving tier
+of `glm-5.3` (same canonical model `zhipuai/glm-5.3`, `cache.implicit`),
+released 2026-12-20. Go API list $2.80/$8.80/$0.52 (no multiplier) = 2×
+the base list; the Console listing and the docs catalog confirm those
+numbers. The docs catalog marks the fast version as **temporary, limited
+time** — if it disappears, the key stays (removed keys are not deleted,
+Andi decision 2026-12-18). Go allowance: 80/month on Go Plus vs 400 for
+the base.*
+¹⁴ *Backfill in the 2026-12-20 catalog check: Kimi K3.1 Pro sits in the Go
+API catalog since 2026-10-23 — that is **before the watch baseline**
+(2026-11-28), so it never produced a NEU alert and was missed in the
+table (it is also the base of the new `-fast` tier). Go API list
+$2/$10/$0.20 cache read (plus $2 cache write, not modelled — the usage
+pipeline bills cache writes as fresh input); the Console listing and the
+docs catalog confirm $2.00/$10.00/$0.20/$2.00. No ledger rows so far.*
+¹⁵ *New in the 2026-12-20 catalog diff: Kimi K3.1 Pro Fast — fast serving
+tier of `kimi-k3.1-pro` (same canonical model
+`moonshotai/kimi-k3.1-pro`), released 2026-12-20. Go API list
+$4/$20/$0.40 cache read (plus $4 cache write, not modelled), no
+multiplier = 2× the base list; the Console listing and the docs catalog
+confirm $4.00/$20.00/$0.40/$4.00. The docs catalog marks the fast version
+as **temporary, limited time**. Go allowance: 80/month on Go Plus vs 120
+for the base.*
 
 ## List prices, sales documented
 

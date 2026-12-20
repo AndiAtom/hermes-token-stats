@@ -746,7 +746,7 @@ PRICES_PROVIDER.nous = PRICES_OPENROUTER
 //    decision 2026-11-28: conservative, the sale is temporary); the
 //    discounted rates are documented on the entries and can be layered
 //    per-user via prices.json overrides if ever wanted.
-//    40 table entries (35 paid catalog models + beam-contributor and
+//    43 table entries (38 paid catalog models + beam-contributor and
 //    subq-savant-1.4-free at $0 + muse-spark-1.2/1.3-contributor +
 //    'hy4' ledger-ID alias). Known-$0
 //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
@@ -767,6 +767,7 @@ const PRICES_OPENCODE_GO = {
   'gemini-3.8-flash': { input: 1.50, cached: 0.15, output: 7.50 },
   'gemini-4-argon': { input: 4, cached: 0.20, output: 20 },  // API list 29.11.2026: planned 2x multiplier (from 2026-12-01) pre-rolled into base; console lags at $2/$10
   'glm-5.3': { input: 1.40, cached: 0.26, output: 4.40 },  // list price; active 60% launch sale: $0.56/$0.104/$1.76
+  'glm-5.3-fast': { input: 2.80, cached: 0.52, output: 8.80 },  // API list 20.12.2026 — fast serving tier of glm-5.3 (same canonical model zhipuai/glm-5.3, 2x list, no multiplier); console + docs confirm $2.80/$8.80/$0.52; docs: temporary, limited time; Go-Plus allowance 80/month vs 400 for the base
   'glm-5.3-flash': { input: 0.15, cached: 0.03, output: 0.50 },
   'glm-5.4': { input: 1.40, cached: 0.26, output: 4.40 },  // API list 03.12.2026 (same as GLM-5.3); console does not list it yet — data page shows $1.20/$4.18 (observed, not Go list)
   'grok-4.7': { input: 2, cached: 0.50, output: 6 },
@@ -785,6 +786,8 @@ const PRICES_OPENCODE_GO = {
   'hy4-flash': { input: 0.07, cached: 0.003, output: 0.281 },  // API list 30.11.2026, GA of hy4-flash-free; console does not list it yet
   'kimi-k2.7-code': { input: 0.95, cached: 0.19, output: 4 },
   'kimi-k3': { input: 3, cached: 0.30, output: 15 },
+  'kimi-k3.1-pro': { input: 2, cached: 0.20, output: 10 },  // backfill 20.12.2026: in the Go API catalog since 2026-10-23 (pre-baseline of the watch, never alerted, missed in the table); console + docs confirm $2/$10/$0.20 (+$2 cache write, not modelled)
+  'kimi-k3.1-pro-fast': { input: 4, cached: 0.40, output: 20 },  // API list 20.12.2026 — fast serving tier of kimi-k3.1-pro (same canonical model moonshotai/kimi-k3.1-pro, 2x list, no multiplier); console + docs confirm $4/$20/$0.40; docs: temporary, limited time; Go-Plus allowance 80/month vs 120 for the base
   'minimax-m3': { input: 0.30, cached: 0.06, output: 1.20 },
   'minimax-m4': { input: 0.8, cached: 0.05, output: 3.1 },  // API list 03.12.2026 (GA day); console does not list it yet — static build still shows M3
   'mistral-large-4': { input: 0.68, cached: 0.07, output: 2.09 },  // OpenCode listing sits below Mistral GA $0.70/$0.07/$2.10
