@@ -1910,9 +1910,9 @@
     const [sortBy, setSortBy] = useState('activity') // activity | in | cached | out | cost
     const [sortDir, setSortDir] = useState('desc')
     const [collapsedDays, setCollapsedDays] = useState({})
-    const [modelOpen, setModelOpen] = useState(false)
-    const [subOpen, setSubOpen] = useState(false)
-    const [auxOpen, setAuxOpen] = useState(false)
+    const [modelOpen, setModelOpen] = useState(true) // default expanded (Andi 20.12.2026)
+    const [subOpen, setSubOpen] = useState(true)
+    const [auxOpen, setAuxOpen] = useState(true)
     const [histMetric, setHistMetric] = useState('tokens') // 'tokens' | 'cost'
     const [reload, setReload] = useState(0)
     // v1.2.0: settings view (pane parity) — flips the body stack for the

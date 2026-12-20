@@ -1708,18 +1708,19 @@ const sortDir = atom('desc')
 const collapsedDays = atom({})
 
 // Model list (footer toggle): true → the pane renders the per-model
-// breakdown table above the session list. Session-local, default off.
-const modelListOpen = atom(false)
+// breakdown table above the session list. Session-local, default ON
+// (Andi 20.12.2026 — default expanded; the footer link still toggles).
+const modelListOpen = atom(true)
 
 // Subagent list (footer toggle): same UX as the model list — bottom-pinned
-// breakdown over the active window. Session-local, default off.
-const subListOpen = atom(false)
+// breakdown over the active window. Session-local, default ON.
+const subListOpen = atom(true)
 
 // Aux-task list (footer toggle): same UX as the model list — bottom-pinned
 // breakdown of auxiliary API calls (task != '', e.g. background_review,
 // compression, vision, title_generation, approval) over the active window.
-// Session-local, default off.
-const auxListOpen = atom(false)
+// Session-local, default ON.
+const auxListOpen = atom(true)
 
 // Histogram metric (pane): 'tokens' | 'cost' — what the bar heights measure.
 // Session-local, default tokens. Tooltip always shows BOTH values.
