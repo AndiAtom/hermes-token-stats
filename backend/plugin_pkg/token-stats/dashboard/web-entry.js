@@ -23,7 +23,7 @@
  *   ✔ I18N + currency (v5.0.0 parity): EN/DE/FR/NL/IT + €/$ segmented
  *     toggles in the pane header; I18N table + helpers ported VERBATIM
  *     from the desktop plugin.js (commit 36c84b5); localStorage keys
- *     shared with the desktop chip (Andi-Decision 13.10.2026 — one
+ *     shared with the desktop chip (maintainer-decision 13.10.2026 — one
  *     user, one preference across surfaces)
  *   ✖ no statusbar chip, no live-usage overlay (web has no session
  *     event stream; the ledger's known counters are the floor).
@@ -232,7 +232,7 @@
     'glm-5.3': { input: 1.40, cached: 0.26, output: 4.40 },       // OpenCode Console list price 28.11.2026
     'glm-5.3-flash': { input: 0.15, cached: 0.03, output: 0.50 },  // OpenCode Console listing 28.11.2026
     // Nous Inference API (inference-api.nousresearch.com) serves OpenRouter-style
-    // model IDs. Andi decision 2026-09-30: price with MISTRAL's own list prices,
+    // model IDs. maintainer decision 2026-09-30: price with MISTRAL's own list prices,
     // not OpenRouter's. Where Mistral hosts the same model, use its La Plateforme
     // price (docs.mistral.ai/inference/pricing, verified 2026-09-30); models
     // Mistral does NOT host stay unpriced ('—', never fabricate a number):
@@ -751,15 +751,14 @@
   //    The Go subscription itself bills flat monthly — the Console per-token
   //    list prices serve as the cost reference, the same way a bundled plan
   //    is priced at list. GLM 5.3 + DeepSeek V4.1 Flash carry an ACTIVE 60%
-  //    launch discount on the models page — entered at LIST prices (Andi
-  //    decision 2026-11-28: conservative, the sale is temporary); the
+  //    launch discount on the models page — entered at LIST prices (decision 2026-11-28: conservative, the sale is temporary); the
   //    discounted rates are documented on the entries and can be layered
   //    per-user via prices.json overrides if ever wanted.
   //    52 table entries (46 paid catalog models + beam-contributor,
   //    subq-savant-1.4-free and iceman-contributor-free at $0 +
   //    muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias). Known-$0
   //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
-  //    stays reserved for genuinely unknown prices (Andi decision
+  //    stays reserved for genuinely unknown prices (maintainer decision
   //    02.12.2026). Provider key 'opencode-go' matches billing_provider
   //    from state.db exactly
   //    (no prefix matching — provider-less rows fall through to the model-only
@@ -896,7 +895,7 @@
   // EUR default, USD optional. Both persist via localStorage
   // (write-through on every toggle) under the SAME keys the desktop
   // chip uses (token-stats:lang / token-stats:currency) — one user,
-  // same machine, one preference across surfaces (Andi-Decision
+  // same machine, one preference across surfaces (maintainer-decision
   // 13.10.2026). Fachbegriffe (Tokens, Cache, Input, Output, Calls,
   // Ledger, Known-Ledger, Subagent, Aux-Tasks) stay untranslated by
   // repo convention. t(key, n): dict values may be plain strings or
@@ -2316,7 +2315,7 @@
             ? [h('button', {
                 type: 'button',
                 className: 'tsbtn',
-                // v1.2.0: sized like the ⚙ opener (Andi 29.11.2026).
+                // v1.2.0: sized like the ⚙ opener (29.11.2026).
                 style: { fontSize: '0.875rem' },
                 title: t('settingsBack'),
                 onClick: () => setShowSettings(false),
@@ -2358,7 +2357,7 @@
             type: 'button',
             className: 'tsbtn',
             // v1.2.0: bigger than the presets so the opener is easier
-            // to spot (Andi 29.11.2026).
+            // to spot (29.11.2026).
             style: { fontSize: '0.875rem' },
             title: t('settingsOpen'),
             onClick: () => setShowSettings(true),
@@ -2449,7 +2448,7 @@
       // gated on the view (v1.2.0).
       ...(!showSettings ? [
       // v1.2.0: language/currency controls MOVED to the settings view
-      // (Andi 29.11.2026 — migrated controls leave the stats body). This
+      // (29.11.2026 — migrated controls leave the stats body). This
       // was the v5.0.0 header segment row.
 
       // Backend error card (fetch failed entirely — show a retry).
@@ -2472,7 +2471,7 @@
               h('tbody', {},
                 h('tr', { className: 'tsq' },
                   // v1.2.0: the region toggle moved to the settings view
-                  // (Andi 29.11.2026 — migrated controls leave the stats
+                  // (29.11.2026 — migrated controls leave the stats
                   // body; v5.1.1-web.1 had put it inline here). Plain
                   // text label stays — MEASURED 0.00px alignment
                   // (Playwright, DOM-range).

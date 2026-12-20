@@ -183,7 +183,7 @@ const PRICES = {
   'zai-glm-5': { input: 1.40, cached: 0.14, output: 4.40 },      // API alias, same listing
   'glm-5-2': { input: 1.40, cached: 0.14, output: 4.40 },
   // Nous Inference API (inference-api.nousresearch.com) serves OpenRouter-style
-  // model IDs. Andi decision 2026-09-30: price with MISTRAL's own list prices,
+  // model IDs. maintainer decision 2026-09-30: price with MISTRAL's own list prices,
   // not OpenRouter's. Where Mistral hosts the same model, use its La Plateforme
   // price (docs.mistral.ai/inference/pricing, verified 2026-09-30); models
   // Mistral does NOT host stay unpriced ('—', never fabricate a number):

@@ -11,7 +11,7 @@
  *  - custom:mistral does NOT match provider 'mistral' (exact match only)
  *  - :free models price at 0.00 (not '—')
  *  - OpenRouter normalization: per-token → per-1M (spot checks)
- *  - regression: Andi's setups (custom + mistral) identical results to v4.4
+ *  - regression: the standard setups (custom + mistral) identical results to v4.4
  */
 
 import test from 'node:test'
@@ -84,7 +84,7 @@ test('cache-read priced at provider cache rate', () => {
 
 test('custom:mistral does not match a mistral provider table', () => {
   // PRICES_PROVIDER has no 'mistral' key at all — 'custom:mistral' and
-  // 'custom' must fall through to model-only. Andi's setups unchanged.
+  // 'custom' must fall through to model-only. the standard setups unchanged.
   const a = estimateCost({ model: 'zai-glm-latest', billing_provider: 'custom:mistral', input: 1_000_000, cache_read: 0, output: 0 })
   const b = estimateCost({ model: 'zai-glm-latest', billing_provider: 'custom', input: 1_000_000, cache_read: 0, output: 0 })
   const c = estimateCost({ model: 'zai-glm-latest', input: 1_000_000, cache_read: 0, output: 0 })
@@ -103,7 +103,7 @@ test('unknown provider falls back to model-only', () => {
 test('opencode-go provider prices GLM 5.3 at the Console listing', () => {
   // billing_provider 'opencode-go' (exact state.db match) → Console LIST
   // price 28.11.2026: $1.40/M input (active 60% launch sale: $0.56 —
-  // entered at list per Andi's conservative call, sale documented).
+  // entered at list per the conservative call, sale documented).
   const c = estimateCost({
     model: 'glm-5.3', billing_provider: 'opencode-go',
     input: 1_000_000, cache_read: 0, output: 0,
@@ -293,11 +293,11 @@ test('routing models excluded from OR table', () => {
   assert.ok(!('openrouter/fusion' in PRICES_OPENROUTER))
 })
 
-// ── regression: v4.4 behavior for Andi's data ─────────────────────
+// ── regression: v4.4 behavior for live data ─────────────────────
 
-test('regression: all live Andi models price identically without provider', () => {
+test('regression: all live models price identically without provider', () => {
   // The model-only path must return exactly the v4.4 results for every
-  // model with usage in Andi's state.db (values from the PRICES table).
+  // model with usage in the live state.db (values from the PRICES table).
   const cases = [
     ['zai-glm-latest', 1.4, 0.14, 4.4],
     ['glm-5-2', 1.4, 0.14, 4.4],
@@ -314,7 +314,7 @@ test('regression: all live Andi models price identically without provider', () =
 })
 
 test('nous provider prices the historical z-ai/glm-5.3 rows', () => {
-  // The historical Nous rows in Andi's state.db (90.3 M tokens) now price
+  // The historical Nous rows in the live state.db (90.3 M tokens) now price
   // instead of showing '—' when the ledger meta carries billing_provider.
   const c = estimateCost({ model: 'z-ai/glm-5.3', billing_provider: 'nous', input: 849_238, cache_read: 89_271_872, output: 227_936 })
   const expected = (849_238 * 1.4 + 89_271_872 * 0.14 + 227_936 * 4.4) / 1_000_000

@@ -925,7 +925,7 @@ if [ "$DO_RESTART" = "1" ]; then
       sudo systemctl restart hermes-dashboard.service; info "restarted system unit hermes-dashboard.service"
     fi
   fi
-  # Fallback (and Andi's setup): dashboard runs as a bare process on the port.
+  # Fallback (bare-process setup): dashboard runs as a bare process on the port.
   # `ss` and `setsid` are Linux-only: macOS uses lsof for the probe and a
   # plain nohup launch (nohup already detaches; setsid only added a new
   # session, which the installer does not need).

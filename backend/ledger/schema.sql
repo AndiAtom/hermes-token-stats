@@ -1,5 +1,5 @@
 -- Known-Ledger: monotone Token-Zähler pro (session_id, model, provider, base_url, mode, task).
--- Kernidee (Andi-Formel, 23.09.2026): known = monoton akkumuliert, sinkt nie.
+-- Kernidee (Known-Formel, 23.09.2026): known = monoton akkumuliert, sinkt nie.
 -- last_db = Diff-Basis aus state.db; live_db = letzter Poll (transient, Debugging).
 
 PRAGMA journal_mode=WAL;

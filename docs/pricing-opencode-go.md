@@ -9,7 +9,7 @@
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
   too, so legacy provider-less rows price identically.
-- **'—' vs $0.00 policy (Andi decision 2026-12-02):** known-$0 models
+- **'—' vs $0.00 policy (maintainer decision 2026-12-02):** known-$0 models
   (contributor / training tiers) ARE priced at 0 — the UI then shows
   $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
   misread as "free".
@@ -137,7 +137,7 @@ released 2026-12-20. Go API list $2.80/$8.80/$0.52 (no multiplier) = 2×
 the base list; the Console listing and the docs catalog confirm those
 numbers. The docs catalog marks the fast version as **temporary, limited
 time** — if it disappears, the key stays (removed keys are not deleted,
-Andi decision 2026-12-18). Go allowance: 80/month on Go Plus vs 400 for
+maintainer decision 2026-12-18). Go allowance: 80/month on Go Plus vs 400 for
 the base.*
 ¹⁴ *Backfill in the 2026-12-20 catalog check: Kimi K3.1 Pro sits in the Go
 API catalog since 2026-10-23 — that is **before the watch baseline**

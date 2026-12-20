@@ -91,7 +91,7 @@ class TestDeltaRules(unittest.TestCase):
         self.eng.apply_poll([row(in_=100)])
         self.eng.apply_poll([row(in_=40)])  # compression reset / rewind
         r = self.get()
-        assert r["known_in"] == 140, r["known_in"]  # additive baseline: known += 40 (Andi rule 2026-09-23)
+        assert r["known_in"] == 140, r["known_in"]  # additive baseline: known += 40 (delta rule 2026-09-23)
         assert r["last_db_in"] == 40  # new baseline
         evs = [e for e in self.eng.events("s1") if e["kind"] == "decrease"]
         assert evs and evs[0]["counter"] == "in"
@@ -107,7 +107,7 @@ class TestDeltaRules(unittest.TestCase):
     def test_reset_to_zero_rebases_last_db(self):
         # live_db = 0 (state.db reset): decrease special case with live_db=0
         # → known += 0 (unchanged), last_db = live_db = 0. Everything that
-        # grows afterwards counts from 0 as fresh tokens (Andi rule 23.09.2026).
+        # grows afterwards counts from 0 as fresh tokens (delta rule 23.09.2026).
         self.eng.apply_poll([row(in_=100)])
         self.eng.apply_poll([row(in_=0)])
         r = self.get()

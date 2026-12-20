@@ -214,7 +214,7 @@ const PRICES = {
   'glm-5.3': { input: 1.40, cached: 0.26, output: 4.40 },       // OpenCode Console list price 28.11.2026
   'glm-5.3-flash': { input: 0.15, cached: 0.03, output: 0.50 },  // OpenCode Console listing 28.11.2026
   // Nous Inference API (inference-api.nousresearch.com) serves OpenRouter-style
-  // model IDs. Andi decision 2026-09-30: price with MISTRAL's own list prices,
+  // model IDs. maintainer decision 2026-09-30: price with MISTRAL's own list prices,
   // not OpenRouter's. Where Mistral hosts the same model, use its La Plateforme
   // price (docs.mistral.ai/inference/pricing, verified 2026-09-30); models
   // Mistral does NOT host stay unpriced ('—', never fabricate a number):
@@ -745,15 +745,14 @@ PRICES_PROVIDER.nous = PRICES_OPENROUTER
 //    The Go subscription itself bills flat monthly — the Console per-token
 //    list prices serve as the cost reference, the same way a bundled plan
 //    is priced at list. GLM 5.3 + DeepSeek V4.1 Flash carry an ACTIVE 60%
-//    launch discount on the models page — entered at LIST prices (Andi
-//    decision 2026-11-28: conservative, the sale is temporary); the
+//    launch discount on the models page — entered at LIST prices (decision 2026-11-28: conservative, the sale is temporary); the
 //    discounted rates are documented on the entries and can be layered
 //    per-user via prices.json overrides if ever wanted.
 //    52 table entries (46 paid catalog models + beam-contributor,
 //    subq-savant-1.4-free and iceman-contributor-free at $0 +
 //    muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias). Known-$0
 //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
-//    stays reserved for genuinely unknown prices (Andi decision
+//    stays reserved for genuinely unknown prices (maintainer decision
 //    02.12.2026). Provider key 'opencode-go' matches billing_provider
 //    from state.db exactly (no prefix matching — provider-less rows fall
 //    through to the model-only glm-5.3 aliases in PRICES).
@@ -1542,7 +1541,7 @@ const LANG = atom(initLS('token-stats:lang', LANGS, 'en'))
 const CURRENCY = atom(initLS('token-stats:currency', ['EUR', 'USD'], 'EUR'))
 // v5.1.0: region mode (global list price vs. Mistral EU-endpoint price
 // with the 1.1× premium). Persisted like lang/currency (write-through on
-// toggle) — Andi decision: this is a display preference, not a
+// toggle) — maintainer decision: this is a display preference, not a
 // session-local toggle. Write-through ALSO updates the pricing-layer
 // holder _region (SDK-free read in estimateCost → the pricing test can
 // eval the section without atoms). default 'global'.
@@ -1707,7 +1706,7 @@ const sortDir = atom('desc')
 // visible, only the group's session rows are hidden. Session-local.
 const collapsedDays = atom({})
 
-// Mobile default (Andi 20.12.2026, WebApp v1.4.0): the narrow viewport
+// Mobile default (20.12.2026, WebApp v1.4.0): the narrow viewport
 // (phone browser / narrow desktop window — host.state.viewport.narrow,
 // < 640px in both shells) starts with the three breakdown lists COLLAPSED
 // so the session table stays on screen; wide/desktop keeps them expanded.
@@ -1720,7 +1719,7 @@ const defaultListsOpen = !narrowAtLoad
 
 // Model list (footer toggle): true → the pane renders the per-model
 // breakdown table above the session list. Session-local, default ON on
-// desktop, OFF on narrow/mobile (Andi 20.12.2026 — footer link toggles).
+// desktop, OFF on narrow/mobile (20.12.2026 — footer link toggles).
 const modelListOpen = atom(defaultListsOpen)
 
 // Subagent list (footer toggle): same UX as the model list — bottom-pinned
@@ -1738,7 +1737,7 @@ const auxListOpen = atom(defaultListsOpen)
 const histMetric = atom('tokens')
 
 // Settings view (v1.2.0): 'stats' | 'settings'. Session-local. The chip
-// menu stays as-is (Andi: mirror surface — same atoms, always in sync);
+// menu stays as-is (mirror surface — same atoms, always in sync);
 // this view is the editable twin, not a replacement.
 const paneView = atom('stats')
 // Bump after a poll trigger / rate change → HealthQuery refetches.
@@ -1942,7 +1941,7 @@ function ChipMenu() {
 // active buttons: color-mix background + var(--ui-accent), because
 // opacity-modified CSS-var utilities don't paint in the desktop
 // runtime): the chip menu is the verified mirror surface and stays
-// byte-frozen (Andi decision 29.11.2026) — refactoring it to share this
+// byte-frozen (maintainer decision 29.11.2026) — refactoring it to share this
 // helper would edit that block, so the few lines are duplicated instead.
 function segControl(label, active, onClick, title) {
   return jsx('button', {
@@ -2824,7 +2823,7 @@ function TokenPane({ page = false } = {}) {
                   type: 'button',
                   title: t('settingsBack'),
                   // v1.2.0: sized like the ⚙ opener so the way back reads
-                  // as the same control (Andi 29.11.2026).
+                  // as the same control (29.11.2026).
                   className: 'text-(--ui-text-quaternary) hover:bg-(--ui-stroke-secondary) hover:text-(--ui-text-secondary) rounded-sm px-2 py-0.5 text-[0.875rem] cursor-pointer',
                   onClick: () => { paneView.set('stats') },
                   children: '←',
@@ -2871,7 +2870,7 @@ function TokenPane({ page = false } = {}) {
               type: 'button',
               title: t('settingsOpen'),
               // v1.2.0: bigger than the range presets so the opener is
-              // easier to spot (Andi 29.11.2026).
+              // easier to spot (29.11.2026).
               className: 'text-(--ui-text-quaternary) hover:bg-(--ui-stroke-secondary) hover:text-(--ui-text-secondary) rounded-sm px-2 py-0.5 text-[0.875rem] cursor-pointer',
               onClick: () => { paneView.set('settings') },
               children: '⚙',
@@ -2888,7 +2887,7 @@ function TokenPane({ page = false } = {}) {
         : null,
       ...(view === 'stats' ? [
       // v1.2.0: language/currency controls MOVED to the settings view
-      // (Andi 29.11.2026 — migrated controls leave the stats body). This
+      // (29.11.2026 — migrated controls leave the stats body). This
       // was the v5.0.1 pane-header toggle row; same atoms, so the
       // useValue(LANG/CURRENCY/REGION) hooks in TokenPane stay — they are
       // the re-render triggers keeping the stats body live when the
@@ -2904,7 +2903,7 @@ function TokenPane({ page = false } = {}) {
               children: [
                 jsxs('tr', { className: 'text-(--ui-text-quaternary) text-[0.625rem] uppercase', children: [
                   // v1.2.0: the region toggle moved to the settings view
-                  // (Andi 29.11.2026 — migrated controls leave the stats
+                  // (29.11.2026 — migrated controls leave the stats
                   // body; v5.1.1 had put it inline here). The label keeps
                   // its middle-aligned inline-block from the v1.0.0
                   // baseline fix — verified paint path, geometry still
@@ -3411,7 +3410,7 @@ function TokenPane({ page = false } = {}) {
                       })
                     : null
                   // v1.1.3: per-model tooltip — always shown, even for a
-                  // single model (Andi 21.11.2026: the provider grain must be
+                  // single model (21.11.2026: the provider grain must be
                   // visible in every aux/tooltip, not only from 2 models).
                   const modelTip = a.models.size > 0
                     ? '\n' + t('modelsColon') + [...a.models.entries()]
@@ -3507,8 +3506,7 @@ function TokenPane({ page = false } = {}) {
 // ── Rail icon (20.12.2026) ──────────────────────────────────────────
 // The nav row's `codicon` is a NAME, and in the redesigned portal shell
 // `graph` (what we had) and the quota plugin's `pulse` BOTH resolve to
-// pixelarticons' "chart-line" — the two rail rows looked identical (Andi
-// 20.12.2026). We register a plugin-unique name (`token-stats`, which
+// pixelarticons' "chart-line" — the two rail rows looked identical (20.12.2026). We register a plugin-unique name (`token-stats`, which
 // Codicon leaves as a plain <i class="codicon codicon-token-stats">) and
 // paint the glyph with a CSS mask: the README motif (open book + rising
 // step line) redrawn on the pixelarticons grid the redesign uses for
@@ -3624,7 +3622,7 @@ export default {
     // Full page at /token-stats + a row in the leftmost sidebar/rail
     // (SIDEBAR_NAV_AREA) — the same pattern the quota plugin uses. The old
     // docked right pane ('panes', placement 'right') is gone: the table is
-    // now a page destination, not a sidebar tile (Andi 20.12.2026).
+    // now a page destination, not a sidebar tile (20.12.2026).
     ctx.register({
       id: 'page',
       area: ROUTES_AREA,

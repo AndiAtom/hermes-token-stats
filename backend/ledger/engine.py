@@ -3,7 +3,7 @@
 Monotone Zähler pro Korn (session_id, model, billing_provider,
 billing_base_url, billing_mode, task) und Counter (in/cached/out/calls).
 
-Delta-Regeln (Andi-Formel, final 23.09.2026; diff=0-Regel 24.09.2026):
+Delta-Regeln (Known-Formel, final 23.09.2026; diff=0-Regel 24.09.2026):
 
     Initial-Poll (Row neu):  known = live;  last_db = live
     Folge-Poll:  diff = live - last_db
@@ -151,7 +151,7 @@ class LedgerEngine:
                             (diff,) + key,
                         )
                         dirty = True
-                    # diff == 0 → No-op (Andi-Regel 24.09.2026): weder known
+                    # diff == 0 → No-op (Delta-Regel 24.09.2026): weder known
                     # noch Baseline ändern → auch kein Row-Update nötig.
                 sets.append(f"last_db_{c} = ?")
                 vals.append(live)
