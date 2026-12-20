@@ -3482,6 +3482,36 @@ function TokenPane({ page = false } = {}) {
   })
 }
 
+// ── Rail icon (20.12.2026) ──────────────────────────────────────────
+// The nav row's `codicon` is a NAME, and in the redesigned portal shell
+// `graph` (what we had) and the quota plugin's `pulse` BOTH resolve to
+// pixelarticons' "chart-line" — the two rail rows looked identical (Andi
+// 20.12.2026). We register a plugin-unique name (`token-stats`, which
+// Codicon leaves as a plain <i class="codicon codicon-token-stats">) and
+// paint the glyph with a CSS mask: the README motif (open book + rising
+// step line) redrawn on the pixelarticons grid the redesign uses for
+// every other rail glyph — 24×24 viewBox, 2-unit blocks, crisp 90° steps.
+// `background-color: currentColor` keeps hover/active theming automatic.
+// Source SVG: docs/token-stats-nav-icon.svg — keep its path data in sync
+// with NAV_ICON_URI.
+const NAV_CODICON = 'token-stats'
+const NAV_ICON_URI = "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill='%23000' fill-rule='evenodd' d='M2 3h9v2H2zM0 19h11v2H0zM13 3h9v2h-9zM13 19h11v2H13zM11 5h2v18h-2zM0 5h2v14H0zm22 0h2v14h-2zM4 15h2v2H4zM6 13h2v2H6zM14 12h2v2h-2zM16 10h2v2h-2zM18 8h2v2h-2z'/%3E%3C/svg%3E"
+const NAV_ICON_CSS = `.codicon.codicon-token-stats{display:inline-block;inline-size:1em;block-size:1em;background-color:currentColor;-webkit-mask:url("${NAV_ICON_URI}") center/contain no-repeat;mask:url("${NAV_ICON_URI}") center/contain no-repeat;font-style:normal}.codicon.codicon-token-stats::before{content:none}`
+let navIconStyleEl = null
+function ensureNavIconStyle() {
+  try {
+    if (typeof document === 'undefined' || !document.head) return
+    if (navIconStyleEl && navIconStyleEl.isConnected) return
+    navIconStyleEl = document.getElementById('token-stats-rail-icon')
+    if (!navIconStyleEl) {
+      navIconStyleEl = document.createElement('style')
+      navIconStyleEl.id = 'token-stats-rail-icon'
+      document.head.appendChild(navIconStyleEl)
+    }
+    navIconStyleEl.textContent = NAV_ICON_CSS
+  } catch (e) { /* non-DOM host */ }
+}
+
 // ── Plugin export ───────────────────────────────────────────────────
 
 export default {
@@ -3584,7 +3614,14 @@ export default {
       id: 'nav',
       area: SIDEBAR_NAV_AREA,
       order: 90,
-      data: { path: '/token-stats', label: 'Token Stats', codicon: 'graph' }
+      data: { path: '/token-stats', label: 'Token Stats', codicon: NAV_CODICON }
     })
+    ensureNavIconStyle()
+    try {
+      ctx.onDispose?.(() => {
+        try { navIconStyleEl?.remove?.() } catch (e) { /* already gone */ }
+        navIconStyleEl = null
+      })
+    } catch (e) { /* older host */ }
   }
 }

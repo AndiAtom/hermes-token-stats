@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" width="24" height="24" fill="currentColor">
+  <!--
+    Left-rail glyph for the Token Stats nav row (desktop app + WebApp).
+    The README icon's motif — open book + rising trend line — redrawn on
+    the pixelarticons grid the redesigned Hermes shell uses for every rail
+    glyph: 24x24 viewBox, 2-unit blocks, crisp 90° steps, single fill.
+
+    plugin.js paints this via a CSS mask (NAV_ICON_URI) — keep the path
+    data below byte-identical to that data URI.
+
+    Outline = pixelarticons "book-open" base (open pages, spine, page
+    bodies). Interior = rising staircase: 2 blocks on the left page, then
+    3 on the right page climbing higher, touching corner-to-corner the way
+    pixelarticons draws diagonals (cf. chart-line / trending-up).
+  -->
+  <path fill-rule="evenodd" d="M2 3h9v2H2zM0 19h11v2H0zM13 3h9v2h-9zM13 19h11v2H13zM11 5h2v18h-2zM0 5h2v14H0zm22 0h2v14h-2zM4 15h2v2H4zM6 13h2v2H6zM14 12h2v2h-2zM16 10h2v2h-2zM18 8h2v2h-2z"/>
+</svg>

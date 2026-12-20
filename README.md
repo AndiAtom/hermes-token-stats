@@ -25,6 +25,10 @@
 
 Hermes Desktop plugin: statusbar chip + pane for per-session token usage.
 
+The left-rail glyph (the plugin's nav row in the desktop app and the
+WebApp) is a pixelarticons-style redraw of the README motif — open book
+with a rising step line: `docs/token-stats-nav-icon.svg`.
+
 ## Features
 
 **Statusbar chip** (live readout of the focused session):
