@@ -134,14 +134,27 @@ test('opencode-go unknown model stays null (never fabricate)', () => {
   assert.equal(c, null)
 })
 
-test('PRICES_OPENCODE_GO carries the full 43-entry catalog', () => {
-  // 38 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026;
+test('PRICES_OPENCODE_GO carries the full 52-entry catalog', () => {
+  // 46 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026;
   // + deepseek-v4.1-flash-fast, 16.12.2026; + muse-ember-1.1, 16.12.2026;
-  // + glm-5.3-fast + kimi-k3.1-pro + kimi-k3.1-pro-fast, 20.12.2026) +
+  // + glm-5.3-fast + kimi-k3.1-pro + kimi-k3.1-pro-fast, 20.12.2026;
+  // + 8 backfilled Go-catalog chat models, 20.12.2026) +
   // beam-contributor ($0) + subq-savant-1.4-free ($0, 06.12.2026) +
+  // iceman-contributor-free ($0, 20.12.2026) +
   // muse-spark-1.2/1.3-contributor +
   // 'hy4' ledger-ID alias (02.12.2026)
-  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 43)
+  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 52)
+  // 20.12.2026 backfill batch: 9 Go-catalog chat models that predate the
+  // watch baseline (2026-11-28) and therefore never produced a NEU alert.
+  assert.deepEqual(PRICES_OPENCODE_GO['gpt-5.6-luna'], { input: 0.20, cached: 0.02, output: 1.20 })
+  assert.deepEqual(PRICES_OPENCODE_GO['mimo-v2.6-flash'], { input: 0.14, cached: 0.0028, output: 0.28 })
+  assert.deepEqual(PRICES_OPENCODE_GO['mimo-v2.6-pro'], { input: 0.435, cached: 0.003625, output: 0.87 })
+  assert.deepEqual(PRICES_OPENCODE_GO['minimax-m3.1-flash'], { input: 0.15, cached: 0.015, output: 0.60 })
+  assert.deepEqual(PRICES_OPENCODE_GO['qwen3.7-plus'], { input: 0.40, cached: 0.04, output: 1.60 })
+  assert.deepEqual(PRICES_OPENCODE_GO['qwen3.8-max'], { input: 2, cached: 0.25, output: 6 })
+  assert.deepEqual(PRICES_OPENCODE_GO['qwen4-max'], { input: 1.5, cached: 0.075, output: 4.5 })
+  assert.deepEqual(PRICES_OPENCODE_GO['longcat-2.5'], { input: 0.30, cached: 0.006, output: 1.20 })
+  assert.deepEqual(PRICES_OPENCODE_GO['iceman-contributor-free'], { input: 0, cached: 0, output: 0 })
   // 20.12.2026 watch diff: fast serving tiers (temporary, limited time per
   // docs) at 2x their base list price; console + docs confirm both rows.
   assert.deepEqual(PRICES_OPENCODE_GO['glm-5.3-fast'], { input: 2.80, cached: 0.52, output: 8.80 })

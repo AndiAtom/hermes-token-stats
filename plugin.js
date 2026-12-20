@@ -746,9 +746,9 @@ PRICES_PROVIDER.nous = PRICES_OPENROUTER
 //    decision 2026-11-28: conservative, the sale is temporary); the
 //    discounted rates are documented on the entries and can be layered
 //    per-user via prices.json overrides if ever wanted.
-//    43 table entries (38 paid catalog models + beam-contributor and
-//    subq-savant-1.4-free at $0 + muse-spark-1.2/1.3-contributor +
-//    'hy4' ledger-ID alias). Known-$0
+//    52 table entries (46 paid catalog models + beam-contributor,
+//    subq-savant-1.4-free and iceman-contributor-free at $0 +
+//    muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias). Known-$0
 //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
 //    stays reserved for genuinely unknown prices (Andi decision
 //    02.12.2026). Provider key 'opencode-go' matches billing_provider
@@ -778,24 +778,33 @@ const PRICES_OPENCODE_GO = {
   'gpt-5.4-nano': { input: 0.20, cached: 0.02, output: 1.25 },
   'gpt-5.5': { input: 5, cached: 0.50, output: 30 },
   'gpt-5.5-pro': { input: 30, cached: 30, output: 180 },
+  'gpt-5.6-luna': { input: 0.20, cached: 0.02, output: 1.20 },  // backfill 20.12.2026 (Go catalog since 2026-07-09, pre-watch-baseline); console + docs confirm $0.20/$0.02/$1.20; context >272K override $0.40/$0.04/$1.80 not modelled (same as gpt-6-luna); cache write 30m/12h not modelled; Go-Plus allowance 60/month
   'gpt-5.6-terra': { input: 2, cached: 0.20, output: 12 },
   'gpt-6-astra': { input: 10, cached: 1, output: 50 },
   'gpt-6-luna': { input: 0.10, cached: 0.01, output: 0.50 },
   'gpt-6.1-sol': { input: 2, cached: 0.10, output: 10 },
   'hy4': { input: 0.07, cached: 0.003, output: 0.281 },  // ledger-ID alias of hy4-flash — OpenCode billing rows report bare 'hy4' (ledger row observed 02.12.2026)
   'hy4-flash': { input: 0.07, cached: 0.003, output: 0.281 },  // API list 30.11.2026, GA of hy4-flash-free; console does not list it yet
+  'iceman-contributor-free': { input: 0, cached: 0, output: 0 },  // backfill 20.12.2026 (Go catalog since 2026-10-24, pre-watch-baseline); $0 contributor/training tier (training:true, no Go allotment) — priced $0 so the UI shows $0.00; docs lists 'Iceman Free' (iceman-free) as stealth free model — different id, API catalog carries only this contributor id
   'kimi-k2.7-code': { input: 0.95, cached: 0.19, output: 4 },
   'kimi-k3': { input: 3, cached: 0.30, output: 15 },
   'kimi-k3.1-pro': { input: 2, cached: 0.20, output: 10 },  // backfill 20.12.2026: in the Go API catalog since 2026-10-23 (pre-baseline of the watch, never alerted, missed in the table); console + docs confirm $2/$10/$0.20 (+$2 cache write, not modelled)
   'kimi-k3.1-pro-fast': { input: 4, cached: 0.40, output: 20 },  // API list 20.12.2026 — fast serving tier of kimi-k3.1-pro (same canonical model moonshotai/kimi-k3.1-pro, 2x list, no multiplier); console + docs confirm $4/$20/$0.40; docs: temporary, limited time; Go-Plus allowance 80/month vs 120 for the base
+  'longcat-2.5': { input: 0.30, cached: 0.006, output: 1.20 },  // backfill 20.12.2026 (Go catalog since 2026-11-02, pre-watch-baseline); API cost node is the only source (console/docs list only LongCat-2.0 as deprecated); cache write $0; Go-Plus allowance 240/month
   'minimax-m3': { input: 0.30, cached: 0.06, output: 1.20 },
+  'minimax-m3.1-flash': { input: 0.15, cached: 0.015, output: 0.60 },  // backfill 20.12.2026 (Go catalog since 2026-10-19, pre-watch-baseline); console + docs confirm $0.15/$0.015/$0.60; Go-Plus allowance 80/month
   'minimax-m4': { input: 0.8, cached: 0.05, output: 3.1 },  // API list 03.12.2026 (GA day); console does not list it yet — static build still shows M3
+  'mimo-v2.6-flash': { input: 0.14, cached: 0.0028, output: 0.28 },  // backfill 20.12.2026 (Go catalog since 2026-09-22, pre-watch-baseline); API cost node is the source — docs still lists only the free tier mimo-v2.6-flash-free; Go-Plus allowance 120/month
+  'mimo-v2.6-pro': { input: 0.435, cached: 0.003625, output: 0.87 },  // backfill 20.12.2026 (Go catalog since 2026-09-22, pre-watch-baseline); API cost node is the only source (console + docs do not list the model); Go-Plus allowance 60/month
   'mistral-large-4': { input: 0.68, cached: 0.07, output: 2.09 },  // OpenCode listing sits below Mistral GA $0.70/$0.07/$2.10
   'muse-ember-1.1': { input: 0.07, cached: 0.002, output: 0.35 },  // API list 16.12.2026 — replaces the removed free tier muse-ember-1.1-free (no legacy ledger rows); no multiplier; docs catalog still lists 'Free', console does not list the model yet (static build lags)
   'muse-spark-1.2-contributor': { input: 0.1, cached: 0.002, output: 0.2 },  // contributor tier (training:true); API list 01.12.2026
   'muse-spark-1.3-contributor': { input: 0.1, cached: 0.002, output: 0.2 },
   'muse-wonder-1.0': { input: 4, cached: 0.20, output: 20 },
+  'qwen3.7-plus': { input: 0.40, cached: 0.04, output: 1.60 },  // backfill 20.12.2026 (Go catalog since 2026-06-02, pre-watch-baseline); API cost node is the only source (console + docs do not list the model); context >256K override $1.20/$0.12/$4.80 not modelled; cache write not modelled; Go-Plus allowance 180/month
   'qwen3.8-flash': { input: 0.15, cached: 0.016, output: 0.47 },
+  'qwen3.8-max': { input: 2, cached: 0.25, output: 6 },  // backfill 20.12.2026 (Go catalog since 2026-08-03, pre-watch-baseline); console + docs confirm $2/$0.25/$6 (+$2.50 cache write, not modelled); Go-Plus allowance 60/month
+  'qwen4-max': { input: 1.5, cached: 0.075, output: 4.5 },  // backfill 20.12.2026 (Go catalog since 2026-11-16, pre-watch-baseline); API cost node is the only source (console + docs do not list the model); cache write 5m/1h not modelled; Go-Plus allowance 60/month
   'step-5': { input: 1, cached: 0.10, output: 2.70 },  // API list 30.11.2026, GA of step-5-preview (same price); console does not list it yet
   'subq-savant-1.4-free': { input: 0, cached: 0, output: 0 },  // beta long-context model (subquadratic, 4M ctx); API list $0/$0/$0 (06.12.2026) — priced $0 so the UI shows $0.00; console does not list it yet
 }

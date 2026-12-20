@@ -1,10 +1,10 @@
 # Pricing — OpenCode Console / Go
 
-- **38 OpenCode Console / Go catalog models** at LIST prices plus 5 helper
+- **46 OpenCode Console / Go catalog models** at LIST prices plus 6 helper
   entries (`beam-contributor` $0, `subq-savant-1.4-free` $0 beta,
-  Muse Spark 1.2/1.3 Contributor tiers, `hy4` ledger-ID alias), model IDs
-  verified against the Go API catalog
-  (last full diff 2026-12-20). Wired as
+  `iceman-contributor-free` $0 contributor, Muse Spark 1.2/1.3 Contributor
+  tiers, `hy4` ledger-ID alias), model IDs verified against the Go API
+  catalog (last full diff 2026-12-20). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
@@ -14,7 +14,7 @@
   $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
   misread as "free".
 
-## Full catalog (43 entries — USD list price per 1M tokens)
+## Full catalog (52 entries — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -41,6 +41,7 @@
 | | GPT-5.4 Nano (`gpt-5.4-nano`) | 0.20 | 0.02 | 1.25 |
 | | GPT-5.5 (`gpt-5.5`) | 5 | 0.50 | 30 |
 | | GPT-5.5 Pro (`gpt-5.5-pro`) | 30 | 30 | 180 |
+| | GPT-5.6 Luna (`gpt-5.6-luna`)¹⁶ | 0.20 | 0.02 | 1.20 |
 | | GPT-5.6 Terra (`gpt-5.6-terra`) | 2 | 0.20 | 12 |
 | | GPT-6 Astra (`gpt-6-astra`) | 10 | 1 | 50 |
 | | GPT-6 Luna (`gpt-6-luna`) | 0.10 | 0.01 | 0.50 |
@@ -49,14 +50,22 @@
 | | Kimi K3 (`kimi-k3`) | 3 | 0.30 | 15 |
 | | Kimi K3.1 Pro (`kimi-k3.1-pro`)¹⁴ | 2 | 0.20 | 10 |
 | | Kimi K3.1 Pro Fast (`kimi-k3.1-pro-fast`)¹⁵ | 4 | 0.40 | 20 |
+| Meituan | LongCat-2.5 (`longcat-2.5`)¹⁶ | 0.30 | 0.006 | 1.20 |
+| Xiaomi | MiMo-V2.6-Flash (`mimo-v2.6-flash`)¹⁶ | 0.14 | 0.0028 | 0.28 |
+| | MiMo-V2.6-Pro (`mimo-v2.6-pro`)¹⁶ | 0.435 | 0.003625 | 0.87 |
+| Iceman (stealth) | Iceman Contributor Free (`iceman-contributor-free`)¹⁶ | 0 | 0 | 0 |
 | MiniMax | MiniMax M3 (`minimax-m3`) | 0.30 | 0.06 | 1.20 |
+| | MiniMax M3.1 Flash (`minimax-m3.1-flash`)¹⁶ | 0.15 | 0.015 | 0.60 |
 | | MiniMax M4 (`minimax-m4`)⁹ | 0.80 | 0.05 | 3.10 |
 | Mistral | Mistral Large 4 (`mistral-large-4`)⁴ | 0.68 | 0.07 | 2.09 |
 | Meta | Muse Spark 1.2 Contributor (`muse-spark-1.2-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
 | | Muse Spark 1.3 Contributor (`muse-spark-1.3-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
 | Muse | Muse Ember 1.1 (`muse-ember-1.1`)¹¹ | 0.07 | 0.002 | 0.35 |
 | | Muse Wonder 1.0 (`muse-wonder-1.0`) | 4 | 0.20 | 20 |
-| Qwen (Alibaba) | Qwen 3.8 Flash (`qwen3.8-flash`) | 0.15 | 0.016 | 0.47 |
+| Qwen (Alibaba) | Qwen 3.7 Plus (`qwen3.7-plus`)¹⁶ | 0.40 | 0.04 | 1.60 |
+| | Qwen 3.8 Flash (`qwen3.8-flash`) | 0.15 | 0.016 | 0.47 |
+| | Qwen 3.8 Max (`qwen3.8-max`)¹⁶ | 2 | 0.25 | 6 |
+| | Qwen 4 Max (`qwen4-max`)¹⁶ | 1.5 | 0.075 | 4.5 |
 | StepFun | Step 5 (`step-5`)⁵ | 1 | 0.10 | 2.70 |
 | Subquadratic | SubQ Savant 1.4 Free (`subq-savant-1.4-free`)¹⁰ | 0 | 0 | 0 |
 | Tencent | Hy4 Flash (`hy4-flash`)⁵ | 0.07 | 0.003 | 0.281 |
@@ -145,6 +154,29 @@ multiplier = 2× the base list; the Console listing and the docs catalog
 confirm $4.00/$20.00/$0.40/$4.00. The docs catalog marks the fast version
 as **temporary, limited time**. Go allowance: 80/month on Go Plus vs 120
 for the base.*
+¹⁶ *Backfill batch in the 2026-12-20 catalog check: nine chat models that sit
+in the Go API catalog since before the model-watch baseline (2026-11-28) —
+so they never produced a "new model" alert and were missing from the table.
+Prices are the Go API cost nodes; confirmation status per model:*
+- *`gpt-5.6-luna` (released 2026-07-09) — console + docs confirm
+  $0.20/$0.02/$1.20; the >272K context override $0.40/$0.04/$1.80 and the
+  30m/12h cache-write prices are not modelled (same as `gpt-6-luna`).
+- *`mimo-v2.6-flash` / `mimo-v2.6-pro` (2026-09-22) — API-only: the docs
+  catalog still lists only the free tier `mimo-v2.6-flash-free`, the Pro
+  tier is listed nowhere; cache read 0.0028 / 0.003625.*
+- *`minimax-m3.1-flash` (2026-10-19) — console + docs confirm
+  $0.15/$0.015/$0.60.*
+- *`qwen3.7-plus` (2026-06-02) — API-only; >256K context override
+  $1.20/$0.12/$4.80 not modelled.*
+- *`qwen3.8-max` (2026-08-03) — console + docs confirm $2/$0.25/$6
+  (+$2.50 cache write, not modelled).*
+- *`qwen4-max` (2026-11-16) — API-only; cache write 5m/1h not modelled.*
+- *`longcat-2.5` (2026-11-02) — API-only (docs lists only LongCat-2.0 as
+  deprecated); cache write $0.*
+- *`iceman-contributor-free` (2026-10-24) — $0 contributor/training tier
+  (`training: true`, no Go allotment), priced $0 so the UI shows $0.00; the
+  docs catalog lists a different stealth id `iceman-free` ('Free'), the API
+  catalog carries only this contributor id.*
 
 ## List prices, sales documented
 
