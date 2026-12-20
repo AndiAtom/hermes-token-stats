@@ -2730,7 +2730,17 @@ function TokenPane({ page = false } = {}) {
   }
   const allDaysCollapsed = dayKeys.length > 0 && dayKeys.every(k => isDayCollapsed(k))
   const sortedRows = (() => {
-    if (curSort === 'activity') return rows // server order + day separators
+    if (curSort === 'activity') {
+      // Server order IS last-activity desc (+ live-only rows appended).
+      // Flipping to asc reverses only the timed rows: rows stay contiguous
+      // per day either way, so the day separators keep telling the truth.
+      // (Until 20.12.2026 this returned `rows` unconditionally, so the
+      // SESSION header toggled the arrow but never reordered anything.)
+      if (curDir !== 'asc') return rows
+      const timed = rows.filter(r => r.lastActive != null).reverse()
+      const untimed = rows.filter(r => r.lastActive == null)
+      return [...timed, ...untimed]
+    }
     const val = SORTS[curSort].val
     const s = [...rows].sort((a, b) => val(a) - val(b))
     return curDir === 'asc' ? s : s.reverse()

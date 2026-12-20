@@ -2155,7 +2155,16 @@
 
     // Sorted view (activity = server order + day separators).
     const sortedRows = (() => {
-      if (sortBy === 'activity') return rows
+      if (sortBy === 'activity') {
+        // Server order IS last-activity desc (+ live-only rows appended).
+        // asc reverses only the timed rows so day groups stay contiguous.
+        // (Before 20.12.2026 `rows` was returned unconditionally — the
+        // SESSION header flipped the arrow but never reordered anything.)
+        if (sortDir !== 'asc') return rows
+        const timed = rows.filter(r => r.lastActive != null).reverse()
+        const untimed = rows.filter(r => r.lastActive == null)
+        return [...timed, ...untimed]
+      }
       const val = SORTS[sortBy].val
       const s = [...rows].sort((a, b) => val(a) - val(b))
       return sortDir === 'asc' ? s : s.reverse()
