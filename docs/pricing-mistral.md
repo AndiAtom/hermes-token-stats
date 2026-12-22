@@ -3,7 +3,7 @@
 Full coverage of all token-billed models on La Plateforme, cross-checked
 against the live `/v1/models` API. Prices are USD list price per 1M tokens
 (input / cached / output). The built-in `PRICES` table in `plugin.js`
-carries 50 entries including fixed-version aliases.
+carries 51 entries including fixed-version aliases.
 
 Verified against <https://docs.mistral.ai/inference/pricing> (2026-10-28;
 the `deepseek-v4-1-flash-1214` alias was re-verified 2026-12-14 via OpenCode's
@@ -29,7 +29,10 @@ API cost-node — Mistral's docs build lags and still lists the 1017 preview).
 
 Fixed-version API aliases (e.g. `mistral-medium-2604`, `ministral-8b-2512`,
 `codestral-2508`, `zai-glm-5-3`) are priced identically to their `-latest`
-aliases — 50 entries total in `PRICES`.
+aliases — 51 entries total in `PRICES`. The same table carries the dotted
+OpenCode-ID aliases (`glm-5.3`, `glm-5.3-flash`, `deepseek-v4.1-flash`) so
+provider-less rows still price — they mirror the `PRICES_OPENCODE_GO` list
+prices (see [pricing-opencode-go.md](pricing-opencode-go.md)).
 
 ¹ *Magistral is deprecated on the API (replacements: Medium 3.5 / Small 4) —
 legacy list prices, no longer on the official page. Voxtral Small likewise

@@ -213,6 +213,7 @@ const PRICES = {
   // an active 60% launch sale ($0.56/$0.104/$1.76), see PRICES_OPENCODE_GO.)
   'glm-5.3': { input: 1.40, cached: 0.26, output: 4.40 },       // OpenCode Console list price 28.11.2026
   'glm-5.3-flash': { input: 0.15, cached: 0.03, output: 0.50 },  // OpenCode Console listing 28.11.2026
+  'deepseek-v4.1-flash': { input: 0.30, cached: 0.006, output: 1.20 },  // OpenCode ID alias (dotted, same list as PRICES_OPENCODE_GO) — covers provider-less rows (vision-aux ledger row with empty billing_provider observed 22.12.2026); list price, active 60% launch sale $0.12/$0.0024/$0.48
   // Nous Inference API (inference-api.nousresearch.com) serves OpenRouter-style
   // model IDs. maintainer decision 2026-09-30: price with MISTRAL's own list prices,
   // not OpenRouter's. Where Mistral hosts the same model, use its La Plateforme
@@ -748,7 +749,7 @@ PRICES_PROVIDER.nous = PRICES_OPENROUTER
 //    launch discount on the models page — entered at LIST prices (decision 2026-11-28: conservative, the sale is temporary); the
 //    discounted rates are documented on the entries and can be layered
 //    per-user via prices.json overrides if ever wanted.
-//    52 table entries (46 paid catalog models + beam-contributor,
+//    53 table entries (47 paid catalog models + beam-contributor,
 //    subq-savant-1.4-free and iceman-contributor-free at $0 +
 //    muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias). Known-$0
 //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
@@ -792,6 +793,7 @@ const PRICES_OPENCODE_GO = {
   'kimi-k3': { input: 3, cached: 0.30, output: 15 },
   'kimi-k3.1-pro': { input: 2, cached: 0.20, output: 10 },  // backfill 20.12.2026: in the Go API catalog since 2026-10-23 (pre-baseline of the watch, never alerted, missed in the table); console + docs confirm $2/$10/$0.20 (+$2 cache write, not modelled)
   'kimi-k3.1-pro-fast': { input: 4, cached: 0.40, output: 20 },  // API list 20.12.2026 — fast serving tier of kimi-k3.1-pro (same canonical model moonshotai/kimi-k3.1-pro, 2x list, no multiplier); console + docs confirm $4/$20/$0.40; docs: temporary, limited time; Go-Plus allowance 80/month vs 120 for the base
+  'kimi-k3.2-flash': { input: 0.30, cached: 0.006, output: 1.20 },  // API list 22.12.2026 (GA day, release 2026-12-22) — smaller, faster multimodal Kimi flash tier (1M ctx, video input, reasoning effort low/high/max); models.dev catalog confirms $0.30/$1.20/$0.006 (+$0.30 cache write, not modelled); console build lags; zdr:true; Go-Plus allowance 60/month
   'longcat-2.5': { input: 0.30, cached: 0.006, output: 1.20 },  // backfill 20.12.2026 (Go catalog since 2026-11-02, pre-watch-baseline); API cost node is the only source (console/docs list only LongCat-2.0 as deprecated); cache write $0; Go-Plus allowance 240/month
   'minimax-m3': { input: 0.30, cached: 0.06, output: 1.20 },
   'minimax-m3.1-flash': { input: 0.15, cached: 0.015, output: 0.60 },  // backfill 20.12.2026 (Go catalog since 2026-10-19, pre-watch-baseline); console + docs confirm $0.15/$0.015/$0.60; Go-Plus allowance 80/month

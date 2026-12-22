@@ -1,20 +1,21 @@
 # Pricing — OpenCode Console / Go
 
-- **46 OpenCode Console / Go catalog models** at LIST prices plus 6 helper
+- **47 OpenCode Console / Go catalog models** at LIST prices plus 6 helper
   entries (`beam-contributor` $0, `subq-savant-1.4-free` $0 beta,
   `iceman-contributor-free` $0 contributor, Muse Spark 1.2/1.3 Contributor
   tiers, `hy4` ledger-ID alias), model IDs verified against the Go API
-  catalog (last full diff 2026-12-20). Wired as
+  catalog (last full diff 2026-12-22). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
-- Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` are model-only aliases
-  too, so legacy provider-less rows price identically.
+- Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` / `deepseek-v4.1-flash`
+  are model-only aliases in `PRICES` too, so provider-less rows price
+  identically.
 - **'—' vs $0.00 policy (maintainer decision 2026-12-02):** known-$0 models
   (contributor / training tiers) ARE priced at 0 — the UI then shows
   $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
   misread as "free".
 
-## Full catalog (52 entries — USD list price per 1M tokens)
+## Full catalog (53 entries — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -50,6 +51,7 @@
 | | Kimi K3 (`kimi-k3`) | 3 | 0.30 | 15 |
 | | Kimi K3.1 Pro (`kimi-k3.1-pro`)¹⁴ | 2 | 0.20 | 10 |
 | | Kimi K3.1 Pro Fast (`kimi-k3.1-pro-fast`)¹⁵ | 4 | 0.40 | 20 |
+| | Kimi K3.2 Flash (`kimi-k3.2-flash`)¹⁷ | 0.30 | 0.006 | 1.20 |
 | Meituan | LongCat-2.5 (`longcat-2.5`)¹⁶ | 0.30 | 0.006 | 1.20 |
 | Xiaomi | MiMo-V2.6-Flash (`mimo-v2.6-flash`)¹⁶ | 0.14 | 0.0028 | 0.28 |
 | | MiMo-V2.6-Pro (`mimo-v2.6-pro`)¹⁶ | 0.435 | 0.003625 | 0.87 |
@@ -177,6 +179,14 @@ Prices are the Go API cost nodes; confirmation status per model:*
   (`training: true`, no Go allotment), priced $0 so the UI shows $0.00; the
   docs catalog lists a different stealth id `iceman-free` ('Free'), the API
   catalog carries only this contributor id.*
+¹⁷ *New in the 2026-12-22 catalog diff: Kimi K3.2 Flash — smaller, faster
+multimodal Kimi flash tier (1M-token context, video input, always-on
+reasoning, effort low/high/max), released 2026-12-22. Go API list
+$0.30/$1.20/$0.006 cache read (+$0.30 cache write, not modelled — the
+usage pipeline bills cache writes as fresh input), no multiplier; the
+models.dev catalog confirms those numbers, the Console build does not
+list it yet (statically built page, lags behind). `zdr: true`;
+Go allowance: 60/month on Go Plus.*
 
 ## List prices, sales documented
 

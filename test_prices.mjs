@@ -123,6 +123,16 @@ test('glm-5.3 provider-less rows price via the model-only OpenCode alias', () =>
   assert.equal(b, 1.4)
 })
 
+test('deepseek-v4.1-flash provider-less aux rows price via the model-only OpenCode alias', () => {
+  // Vision-aux rows can arrive with an empty billing_provider (observed
+  // 22.12.2026 in the ledger) — the dotted OpenCode ID falls through to
+  // PRICES, which now holds the same LIST price as PRICES_OPENCODE_GO.
+  const a = estimateCost({ model: 'deepseek-v4.1-flash', billing_provider: '', input: 1_000_000, cache_read: 0, output: 0 })
+  const b = estimateCost({ model: 'deepseek-v4.1-flash', input: 1_000_000, cache_read: 0, output: 0 })
+  assert.equal(a, 0.3)
+  assert.equal(b, 0.3)
+})
+
 test('opencode-go cache-read priced at the Console cache rate', () => {
   const c = estimateCost({ model: 'glm-5.3', billing_provider: 'opencode-go', input: 0, cache_read: 1_000_000, output: 0 })
   assert.equal(c, 0.26)
@@ -134,16 +144,17 @@ test('opencode-go unknown model stays null (never fabricate)', () => {
   assert.equal(c, null)
 })
 
-test('PRICES_OPENCODE_GO carries the full 52-entry catalog', () => {
-  // 46 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026;
+test('PRICES_OPENCODE_GO carries the full 53-entry catalog', () => {
+  // 47 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026;
   // + deepseek-v4.1-flash-fast, 16.12.2026; + muse-ember-1.1, 16.12.2026;
   // + glm-5.3-fast + kimi-k3.1-pro + kimi-k3.1-pro-fast, 20.12.2026;
-  // + 8 backfilled Go-catalog chat models, 20.12.2026) +
+  // + 8 backfilled Go-catalog chat models, 20.12.2026;
+  // + kimi-k3.2-flash, 22.12.2026) +
   // beam-contributor ($0) + subq-savant-1.4-free ($0, 06.12.2026) +
   // iceman-contributor-free ($0, 20.12.2026) +
   // muse-spark-1.2/1.3-contributor +
   // 'hy4' ledger-ID alias (02.12.2026)
-  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 52)
+  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 53)
   // 20.12.2026 backfill batch: 9 Go-catalog chat models that predate the
   // watch baseline (2026-11-28) and therefore never produced a NEU alert.
   assert.deepEqual(PRICES_OPENCODE_GO['gpt-5.6-luna'], { input: 0.20, cached: 0.02, output: 1.20 })
@@ -160,6 +171,10 @@ test('PRICES_OPENCODE_GO carries the full 52-entry catalog', () => {
   assert.deepEqual(PRICES_OPENCODE_GO['glm-5.3-fast'], { input: 2.80, cached: 0.52, output: 8.80 })
   assert.deepEqual(PRICES_OPENCODE_GO['kimi-k3.1-pro'], { input: 2, cached: 0.20, output: 10 })
   assert.deepEqual(PRICES_OPENCODE_GO['kimi-k3.1-pro-fast'], { input: 4, cached: 0.40, output: 20 })
+  // 22.12.2026 watch diff: Kimi K3.2 Flash (GA day, release 2026-12-22) —
+  // API list $0.30/$1.20/$0.006 (cache write $0.30 not modelled); the
+  // models.dev catalog confirms, the Console build lags (static page).
+  assert.deepEqual(PRICES_OPENCODE_GO['kimi-k3.2-flash'], { input: 0.30, cached: 0.006, output: 1.20 })
   assert.deepEqual(PRICES_OPENCODE_GO['deepseek-v4.1-flash-fast'], { input: 0.60, cached: 0.012, output: 2.40 })
   // subq-savant-1.4-free: GA-day $0 beta listing (06.12.2026 watch diff) —
   // API cost node is the source, the Console build does not list it yet.
