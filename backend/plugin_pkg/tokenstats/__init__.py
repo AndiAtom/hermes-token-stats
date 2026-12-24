@@ -702,10 +702,140 @@ def _handle_usage(raw_args: str = "", **kwargs) -> str:
         return f"Token Stats: internal error ({exc})."
 
 
+# Agent tool: the slash command only reaches surfaces that render slash
+# commands; ctx.register_tool exposes the SAME read-only ledger view to the
+# model on every surface (desktop, WebApp, CLI/TUI, messaging gateways,
+# mobile chat). The handler maps structured args onto the token string the
+# command parser accepts and delegates to _handle_usage — one parser, one
+# formatter, so command and tool cannot drift apart.
+
+TOOL_NAME = "token_stats"
+TOOLSET_NAME = "token_stats"
+
+TOOL_SCHEMA = {
+    "name": TOOL_NAME,
+    "description": (
+        "Read the local token-stats known ledger READ-ONLY and report "
+        "token totals and API list-price cost estimates. Use it when the "
+        "user asks how many tokens they used or how much they spent on "
+        "LLM usage: today (1d), this workweek (5d), the rolling last 7 "
+        "days (7d, the default), this calendar month (30d), all time "
+        "(all), per model, or for the current session. Output is "
+        "identical to the /tokenstats slash command: USD list price with "
+        "an EUR mirror in parentheses; unpriced models show '—' and are "
+        "excluded from the total, which is then marked '≈'."
+    ),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "window": {
+                "type": "string",
+                "enum": ["1d", "5d", "7d", "30d", "all"],
+                "description": (
+                    "Time window: 1d = today, 5d = this workweek, "
+                    "7d = rolling last 7 days (the default), 30d = this "
+                    "calendar month, all = whole ledger. Ignored when "
+                    "session is true."
+                ),
+            },
+            "models": {
+                "type": "boolean",
+                "description": (
+                    "Include a per-model breakdown (tokens, calls, cost) "
+                    "for the window."
+                ),
+            },
+            "sort_by_cost": {
+                "type": "boolean",
+                "description": (
+                    "Sort the per-model breakdown by cost, highest "
+                    "first (implies models=true)."
+                ),
+            },
+            "session": {
+                "type": "boolean",
+                "description": (
+                    "Report the current session only. Uses the session "
+                    "id Hermes injects into the tool call, never a "
+                    "model-supplied id; ignores window."
+                ),
+            },
+            "profile": {
+                "type": "string",
+                "description": (
+                    "Ledger profile directory name to read instead of "
+                    "'default'."
+                ),
+            },
+        },
+    },
+}
+
+
+def _bool_param(value) -> bool:
+    """Tolerant boolean for model-supplied tool args.
+
+    Gateways and models may send flags as strings; only "1", "true",
+    "yes" and "on" (case-insensitive, stripped) count as true.
+    """
+    if isinstance(value, str):
+        return value.strip().lower() in {"1", "true", "yes", "on"}
+    return bool(value)
+
+
+def _handle_token_stats_tool(args: dict | None = None, **kwargs) -> str:
+    """Agent-tool entry point: map structured args onto the parser, delegate.
+
+    Never raises. Builds the whitespace-separated token string
+    `_handle_usage` parses and returns its output unchanged, so the tool
+    output equals the /tokenstats command. The session view is driven by
+    the session_id Hermes injects via **kwargs; the model cannot supply
+    a session id.
+    """
+    try:
+        if not isinstance(args, dict):
+            args = {}
+        tokens: list[str] = []
+
+        window = str(args.get("window") or "").strip().lower()
+        if window:
+            if window not in WINDOWS:
+                return (f"Token Stats: unknown window '{window}'. "
+                        "Valid windows: 1d, 5d, 7d, 30d, all.")
+            tokens.append(window)
+
+        if _bool_param(args.get("sort_by_cost")):
+            tokens.append("cost")  # parser sets models + cost sort
+        elif _bool_param(args.get("models")):
+            tokens.append("models")
+
+        if _bool_param(args.get("session")):
+            tokens.append("session")
+
+        profile = str(args.get("profile") or "").strip()
+        if profile:
+            if any(ch.isspace() for ch in profile):
+                return f"Token Stats: invalid profile name '{profile}'."
+            tokens.append("profile")
+            tokens.append(profile)
+
+        return _handle_usage(" ".join(tokens), **kwargs)
+    except Exception as exc:  # noqa: BLE001 — a tool must never raise
+        logger.debug("token_stats tool: handler failed", exc_info=True)
+        return f"Token Stats: internal error ({exc})."
+
+
 def register(ctx) -> None:
     ctx.register_command(
         "tokenstats",
         _handle_usage,
         description="Token totals and cost from the token-stats ledger",
         args_hint="[1d|5d|7d|30d|all|session] [models] [profile NAME]",
+    )
+    ctx.register_tool(
+        name=TOOL_NAME,
+        toolset=TOOLSET_NAME,
+        schema=TOOL_SCHEMA,
+        handler=_handle_token_stats_tool,
+        emoji="🪙",
     )

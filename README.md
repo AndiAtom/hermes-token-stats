@@ -375,6 +375,43 @@ on default EUR display will see a number that differs by the region factor.
 If the price table cannot be found at all, cost shows `—` instead of a
 guess.
 
+### Agent tool: `token_stats`
+
+The same native plugin also registers an agent-callable tool, `token_stats`
+(toolset `token_stats`), so the agent can answer usage and cost questions in
+natural language — *"how many tokens did I use today?"*, *"what did this week
+cost?"* — on every surface that has an agent loop: Hermes Desktop, the WebApp,
+CLI/TUI, messaging gateways, and the official Hermes Mobile app's chat (a
+native client that does not render desktop plugin panes, so the tool is the
+way to get token stats in mobile chats). No desktop app or dashboard required.
+
+| Parameter | Type | Default | Meaning |
+|---|---|---|---|
+| `window` | string | `7d` | `1d` (today since local midnight), `5d` (this workweek, Mon 00:00), `7d` (rolling last 7 days), `30d` (this calendar month), `all` (whole ledger). Ignored when `session` is `true` |
+| `models` | boolean | `false` | include the per-model breakdown for the window |
+| `sort_by_cost` | boolean | `false` | sort the model breakdown by cost descending; implies `models` |
+| `session` | boolean | `false` | current session only — Hermes injects the `session_id`; the agent cannot pass an arbitrary session id |
+| `profile` | string | `default` | ledger profile directory name |
+
+Example:
+
+```
+> how many tokens did I use today?
+
+token_stats {"window": "1d"}
+```
+
+The returned text is the same `/tokenstats` block shown above — USD list price
+with the EUR mirror in parentheses, unpriced rows `—`, total `≈`. Same
+read-only `ledger.db` (`mode=ro`) path, same semantics as the command (no user
+price overrides, region factor or currency toggle); both share one parser, so
+tool and command cannot disagree.
+
+It needs the same ledger daemon and the same `tokenstats` plugin enablement as
+the command. If the plugin files were updated while the plugin was enabled,
+restart or reload the gateway so the new tool registers. The `/tokenstats`
+slash command itself is unchanged.
+
 Installed and enabled automatically by the full-stack installer
 (*Install* → Full stack): it deploys `~/.hermes/plugins/tokenstats/` and
 adds the `tokenstats` entry to `plugins.enabled` — existing installs from

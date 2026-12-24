@@ -71,6 +71,9 @@ def test_registers_usage_command(usage):
             seen["handler"] = handler
             seen["kw"] = kw
 
+        def register_tool(self, **kw):
+            seen["tool"] = kw
+
     usage.register(Ctx())
     assert seen["name"] == "tokenstats"
     assert seen["kw"]["description"]
@@ -618,3 +621,107 @@ def test_help_documents_eur_and_cost(usage):
     out = usage._handle_usage("help")
     assert "models cost" in out
     assert "EUR_RATE" in out or "€0.85" in out
+
+
+# ── token_stats agent tool ───────────────────────────────────────────
+
+def test_registers_token_stats_tool(usage):
+    commands = []
+    tools = []
+
+    class Ctx:
+        def register_command(self, name, handler, **kw):
+            commands.append((name, handler))
+
+        def register_tool(self, **kw):
+            tools.append(kw)
+
+    usage.register(Ctx())
+    assert len(commands) == 1
+    assert len(tools) == 1
+    tool = tools[0]
+    assert tool["name"] == "token_stats"
+    assert tool["toolset"] == "token_stats"
+    schema = tool["schema"]
+    assert isinstance(schema, dict)
+    assert schema["name"] == "token_stats"
+    assert tool["handler"] is usage._handle_token_stats_tool
+    props = schema["parameters"]["properties"]
+    assert set(props) == {"window", "models", "sort_by_cost", "session", "profile"}
+    assert props["window"]["enum"] == ["1d", "5d", "7d", "30d", "all"]
+
+
+def test_token_stats_tool_default_parity(usage, tmp_path):
+    _make_ledger(str(tmp_path), [
+        {"sid": "s1", "model": "mistral-large-latest",
+         "in": 1_000_000, "cached": 0, "out": 0, "calls": 1},
+    ])
+    assert usage._handle_token_stats_tool({}) == usage._handle_usage("")
+
+
+def test_token_stats_tool_maps_typed_args(usage, tmp_path):
+    _make_ledger(str(tmp_path), [
+        {"sid": "s1", "model": "mistral-large-latest",
+         "in": 1_000_000, "cached": 0, "out": 0, "calls": 1},
+        {"sid": "s2", "model": "codestral-latest",
+         "in": 2_000_000, "cached": 0, "out": 0, "calls": 2},
+    ])
+    assert usage._handle_token_stats_tool(
+        {"window": "all", "models": True}) == usage._handle_usage("all models")
+    assert usage._handle_token_stats_tool(
+        {"sort_by_cost": True}) == usage._handle_usage("cost")
+    assert usage._handle_token_stats_tool(
+        {"window": "ALL"}) == usage._handle_usage("all")
+
+
+def test_token_stats_tool_session_view(usage, tmp_path):
+    _make_ledger(str(tmp_path), [
+        {"sid": "s1", "model": "mistral-large-latest",
+         "in": 1_000_000, "cached": 0, "out": 0, "calls": 1},
+        {"sid": "s2", "model": "codestral-latest",
+         "in": 9_000_000, "cached": 0, "out": 0, "calls": 9},
+    ])
+    out = usage._handle_token_stats_tool({"session": True}, session_id="s1")
+    assert out == usage._handle_usage("session", session_id="s1")
+    assert "$0.50" in out            # s1: 1M in at $0.50/M
+    assert "api calls    1" in out   # s1's call count, not s2's 9
+    assert "$2.70" not in out        # s2: 9M codestral at $0.30/M
+    assert "no session context" in usage._handle_token_stats_tool(
+        {"session": True})
+
+
+def test_token_stats_tool_profile_mapping(usage, tmp_path):
+    _make_ledger(str(tmp_path), [])
+    other = os.path.join(str(tmp_path), "trading")
+    os.makedirs(other, exist_ok=True)
+    conn = sqlite3.connect(os.path.join(other, "ledger.db"))
+    with open(SCHEMA) as f:
+        conn.executescript(f.read())
+    conn.close()
+    assert usage._handle_token_stats_tool(
+        {"profile": "trading"}) == usage._handle_usage("profile trading")
+
+
+def test_token_stats_tool_invalid_args(usage, tmp_path):
+    _make_ledger(str(tmp_path), [
+        {"sid": "s1", "model": "mistral-large-latest",
+         "in": 1_000_000, "cached": 0, "out": 0, "calls": 1},
+    ])
+    bad_window = usage._handle_token_stats_tool({"window": "2d"})
+    assert "unknown window" in bad_window
+    assert "Valid windows: 1d, 5d, 7d, 30d, all" in bad_window
+    assert "invalid profile name" in usage._handle_token_stats_tool(
+        {"profile": "a b"})
+    assert usage._handle_token_stats_tool(None) == usage._handle_usage("")
+    assert usage._handle_token_stats_tool("junk") == usage._handle_usage("")
+
+
+def test_token_stats_tool_never_raises(usage, tmp_path, monkeypatch):
+    _make_ledger(str(tmp_path), [])
+
+    def boom(*a, **k):
+        raise RuntimeError("boom")
+
+    monkeypatch.setattr(usage, "_handle_usage", boom)
+    out = usage._handle_token_stats_tool({})
+    assert "internal error" in out.lower()
