@@ -144,17 +144,21 @@ test('opencode-go unknown model stays null (never fabricate)', () => {
   assert.equal(c, null)
 })
 
-test('PRICES_OPENCODE_GO carries the full 53-entry catalog', () => {
-  // 47 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026;
+test('PRICES_OPENCODE_GO carries the full 55-entry catalog', () => {
+  // 49 paid models (incl. glm-5.4 + minimax-m4, 03.12.2026;
   // + deepseek-v4.1-flash-fast, 16.12.2026; + muse-ember-1.1, 16.12.2026;
   // + glm-5.3-fast + kimi-k3.1-pro + kimi-k3.1-pro-fast, 20.12.2026;
   // + 8 backfilled Go-catalog chat models, 20.12.2026;
-  // + kimi-k3.2-flash, 22.12.2026) +
+  // + kimi-k3.2-flash, 22.12.2026;
+  // + subq-savant-1.4 + subq-savant-1.5, 24.12.2026) +
   // beam-contributor ($0) + subq-savant-1.4-free ($0, 06.12.2026) +
   // iceman-contributor-free ($0, 20.12.2026) +
   // muse-spark-1.2/1.3-contributor +
   // 'hy4' ledger-ID alias (02.12.2026)
-  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 53)
+  assert.equal(Object.keys(PRICES_OPENCODE_GO).length, 55)
+  // 24.12.2026 subq batch: paid Savant tiers replacing the free entry.
+  assert.deepEqual(PRICES_OPENCODE_GO['subq-savant-1.4'], { input: 0.1, cached: 0.01, output: 0.5 })
+  assert.deepEqual(PRICES_OPENCODE_GO['subq-savant-1.5'], { input: 0.1, cached: 0.01, output: 0.5 })
   // 20.12.2026 backfill batch: 9 Go-catalog chat models that predate the
   // watch baseline (2026-11-28) and therefore never produced a NEU alert.
   assert.deepEqual(PRICES_OPENCODE_GO['gpt-5.6-luna'], { input: 0.20, cached: 0.02, output: 1.20 })

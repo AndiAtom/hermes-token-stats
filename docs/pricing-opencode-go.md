@@ -1,10 +1,10 @@
 # Pricing — OpenCode Console / Go
 
-- **47 OpenCode Console / Go catalog models** at LIST prices plus 6 helper
+- **49 OpenCode Console / Go catalog models** at LIST prices plus 6 helper
   entries (`beam-contributor` $0, `subq-savant-1.4-free` $0 beta,
   `iceman-contributor-free` $0 contributor, Muse Spark 1.2/1.3 Contributor
   tiers, `hy4` ledger-ID alias), model IDs verified against the Go API
-  catalog (last full diff 2026-12-22). Wired as
+  catalog (last full diff 2026-12-24). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` / `deepseek-v4.1-flash`
@@ -15,7 +15,7 @@
   $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
   misread as "free".
 
-## Full catalog (53 entries — USD list price per 1M tokens)
+## Full catalog (55 entries — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -69,7 +69,9 @@
 | | Qwen 3.8 Max (`qwen3.8-max`)¹⁶ | 2 | 0.25 | 6 |
 | | Qwen 4 Max (`qwen4-max`)¹⁶ | 1.5 | 0.075 | 4.5 |
 | StepFun | Step 5 (`step-5`)⁵ | 1 | 0.10 | 2.70 |
-| Subquadratic | SubQ Savant 1.4 Free (`subq-savant-1.4-free`)¹⁰ | 0 | 0 | 0 |
+| Subquadratic | SubQ Savant 1.4 (`subq-savant-1.4`)¹⁸ | 0.10 | 0.01 | 0.50 |
+| | SubQ Savant 1.5 (`subq-savant-1.5`)¹⁸ | 0.10 | 0.01 | 0.50 |
+| | SubQ Savant 1.4 Free (`subq-savant-1.4-free`)¹⁰ | 0 | 0 | 0 |
 | Tencent | Hy4 Flash (`hy4-flash`)⁵ | 0.07 | 0.003 | 0.281 |
 | | Hy4 (`hy4`)⁷ — ledger-ID alias of `hy4-flash` | 0.07 | 0.003 | 0.281 |
 
@@ -187,6 +189,15 @@ usage pipeline bills cache writes as fresh input), no multiplier; the
 models.dev catalog confirms those numbers, the Console build does not
 list it yet (statically built page, lags behind). `zdr: true`;
 Go allowance: 60/month on Go Plus.*
+
+¹⁸ *New in the 2026-12-24 catalog diff: SubQ Savant 1.4 + 1.5 — paid
+long-context reasoning models from Subquadratic (4M context, image/PDF
+input, implicit cache, status beta), Go catalog successors of the
+`subq-savant-1.4-free` tier (its key stays in the table — 1 legacy ledger
+row). Go API list $0.10/$0.01/$0.50, no multiplier; models.dev confirms
+those numbers, the Console listing doesn't carry them yet (statically
+built page, lags behind). 1.5 is the featured variant, same price. Go
+allowance: 120/month on Go Plus.*
 
 ## List prices, sales documented
 

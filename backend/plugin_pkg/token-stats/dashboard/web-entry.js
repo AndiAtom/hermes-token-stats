@@ -755,7 +755,7 @@
   //    launch discount on the models page — entered at LIST prices (decision 2026-11-28: conservative, the sale is temporary); the
   //    discounted rates are documented on the entries and can be layered
   //    per-user via prices.json overrides if ever wanted.
-  //    53 table entries (47 paid catalog models + beam-contributor,
+  //    55 table entries (49 paid catalog models + beam-contributor,
   //    subq-savant-1.4-free and iceman-contributor-free at $0 +
   //    muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias). Known-$0
   //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
@@ -817,7 +817,9 @@
     'qwen3.8-max': { input: 2, cached: 0.25, output: 6 },  // backfill 20.12.2026 (Go catalog since 2026-08-03, pre-watch-baseline); console + docs confirm $2/$0.25/$6 (+$2.50 cache write, not modelled); Go-Plus allowance 60/month
     'qwen4-max': { input: 1.5, cached: 0.075, output: 4.5 },  // backfill 20.12.2026 (Go catalog since 2026-11-16, pre-watch-baseline); API cost node is the only source (console + docs do not list the model); cache write 5m/1h not modelled; Go-Plus allowance 60/month
     'step-5': { input: 1, cached: 0.10, output: 2.70 },  // API list 30.11.2026, GA of step-5-preview (same price); console does not list it yet
+    'subq-savant-1.4': { input: 0.1, cached: 0.01, output: 0.5 },  // API list 24.12.2026 (release 22.12., beta), long-context reasoning model (subquadratic, 4M ctx); console does not list it yet, models.dev confirms; Go-Plus allowance 120/month
     'subq-savant-1.4-free': { input: 0, cached: 0, output: 0 },  // beta long-context model (subquadratic, 4M ctx); API list $0/$0/$0 (06.12.2026) — priced $0 so the UI shows $0.00; console does not list it yet
+    'subq-savant-1.5': { input: 0.1, cached: 0.01, output: 0.5 },  // API list 24.12.2026 (release 22.12., beta), featured variant of subq-savant-1.4 (same price); console does not list it yet, models.dev confirms; Go-Plus allowance 120/month
   }
   PRICES_PROVIDER['opencode-go'] = PRICES_OPENCODE_GO
 
