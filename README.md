@@ -770,9 +770,32 @@ against the Hermes v1.0.0 redesign baseline):
   reload (a full-stack install covers it as well).
 
 > Renumbering: the WebApp slot shipped first, so it takes the next free
-> minor (`v1.3.0`); consumer tracking + hermes-proxy moves to `v1.4.0`.
+> minor (`v1.3.0`); consumer tracking + hermes-proxy moves to `v1.5.0`.
 
-**v1.4.0 (planned)** — scope: consumer tracking + the native "hermes proxy"
+**v1.4.0 (planned)** — agent tool `token_stats` + explicit time and session queries
+
+- **Agent-callable tool:** the native `tokenstats` plugin exposes
+  `token_stats` (toolset `token_stats`) on every surface with an agent loop
+  — Desktop, WebApp, CLI/TUI, messaging gateways and the official Hermes
+  Mobile app chat (which is native and cannot load desktop plugin panes).
+  It shares one parser and renderer with `/tokenstats` and reads the known
+  ledger `mode=ro`: same USD list price with EUR mirror, unpriced rows `—`,
+  total `≈`.
+- **Explicit time queries:** `yesterday` preset plus `date today|yesterday|YYYY-MM-DD`
+  and inclusive `since DATE [until DATE]` ranges in both the tool and
+  `/tokenstats` (e.g. "how many tokens did I use yesterday?"). Attribution
+  is per session's last-activity local day (state.db `last_activity_at`,
+  fallback ledger `first_seen`), same as the pane/window presets — a session
+  spanning midnight counts on its last-activity day.
+- **Session lookup by id/prefix or title:** tool parameters `session_id` /
+  `session_name` (and `/tokenstats session <ID|"TITLE">`) resolve one
+  session via state.db titles/display names plus ledger-only ids; ambiguous
+  matches list candidates instead of guessing.
+- **Tool parameters:** `window`, `date`, `since`, `until`, `models`,
+  `sort_by_cost`, `session`, `session_id`, `session_name`, `profile`;
+  explicit dates and session lookups override named windows/`session`.
+
+**v1.5.0 (planned)** — scope: consumer tracking + the native "hermes proxy"
 
 - **hermes-proxy integration:** `hermes proxy` (local OpenAI-compatible
   forwarder to OAuth providers — external apps point at it with any bearer
