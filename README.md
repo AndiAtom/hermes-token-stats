@@ -772,7 +772,7 @@ against the Hermes v1.0.0 redesign baseline):
 > Renumbering: the WebApp slot shipped first, so it takes the next free
 > minor (`v1.3.0`); consumer tracking + hermes-proxy moves to `v1.5.0`.
 
-**v1.4.0 (planned)** — agent tool `token_stats` + explicit time and session queries
+**v1.4.0 (shipped)** — agent tool `token_stats` + explicit time and session queries
 
 - **Agent-callable tool:** the native `tokenstats` plugin exposes
   `token_stats` (toolset `token_stats`) on every surface with an agent loop
