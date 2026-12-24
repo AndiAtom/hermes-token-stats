@@ -1,5 +1,5 @@
 name: tokenstats
-version: 1.3.0.261224
+version: 1.4.0.261224
 description: "/tokenstats slash command + token_stats agent tool — token totals and cost from the token-stats known ledger (read-only)."
 author: Thorballer
 kind: standalone
