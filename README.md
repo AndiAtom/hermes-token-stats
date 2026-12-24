@@ -310,6 +310,10 @@ same numbers from the prompt:
 ```
 /tokenstats                 last 7 days (default)
 /tokenstats 1d              today          (also 5d, 7d, 30d, all)
+/tokenstats yesterday       yesterday only (local calendar day)
+/tokenstats date 2026-12-23 one local calendar day (today|yesterday|YYYY-MM-DD)
+/tokenstats since 2026-12-20 [until 2026-12-23]
+                            inclusive local dates (omit until for an open end)
 /tokenstats models          per-model breakdown for the window
 /tokenstats session         the session you are in — the CLI twin of the chip
 /tokenstats profile trading read another ledger profile
@@ -344,12 +348,17 @@ running (installed by `install.sh`) — without it the command says so and
 points at `install.sh`.
 
 Windows are calendar-based like the pane's presets — `1d` since local
-midnight, `5d` this workweek (Mon 00:00), `30d` this calendar month, plus
-`all`; `7d` (the default) is the one rolling preset. Attribution uses real
-session activity (`last_activity_at` from `state.db`, falling back to the
-ledger's `first_seen`) — **not** the ledger's `last_poll`, which the daemon
-only advances when a counter moves, so for a quiet session it is neither
-last activity nor last poll.
+midnight, `yesterday` that local calendar day, `5d` this workweek
+(Mon 00:00), `30d` this calendar month, plus `all`; `7d` (the default) is
+the one rolling preset. Explicit dates go through `date today|yesterday|YYYY-MM-DD`
+or `since DATE [until DATE]` (inclusive local days; an omitted bound stays
+open). Attribution uses real session activity (`last_activity_at` from
+`state.db`, falling back to the ledger's `first_seen`) — **not** the ledger's
+`last_poll`, which the daemon only advances when a counter moves, so for a
+quiet session it is neither last activity nor last poll. Because the ledger
+stores cumulative counters per session row, attribution is per session: a
+session counts on the local day of its last activity, not per message — a
+session spanning midnight lands on its last-activity day.
 
 **Prices** ship as `prices.json` next to the plugin, **generated from
 `plugin.js`** by `scripts/gen_prices_usage.py` — the same `PRICES` /
@@ -387,7 +396,10 @@ way to get token stats in mobile chats). No desktop app or dashboard required.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
-| `window` | string | `7d` | `1d` (today since local midnight), `5d` (this workweek, Mon 00:00), `7d` (rolling last 7 days), `30d` (this calendar month), `all` (whole ledger). Ignored when `session` is `true` |
+| `window` | string | `7d` | named presets: `1d` (today since local midnight), `yesterday`, `5d` (this workweek, Mon 00:00), `7d` (rolling last 7 days), `30d` (this calendar month), `all` (whole ledger). Ignored when `session` is `true` or a `date`/`since`/`until` range is given |
+| `date` | string | — | single local calendar day: `today`, `yesterday`, or `YYYY-MM-DD`; overrides `window` and `since`/`until` |
+| `since` | string | — | first local calendar day included (`today`/`yesterday`/`YYYY-MM-DD`); alone runs open-ended through now, with `until` closes the range |
+| `until` | string | — | last local calendar day included (`today`/`yesterday`/`YYYY-MM-DD`, whole day counts); alone runs from the ledger start through that day |
 | `models` | boolean | `false` | include the per-model breakdown for the window |
 | `sort_by_cost` | boolean | `false` | sort the model breakdown by cost descending; implies `models` |
 | `session` | boolean | `false` | current session only — Hermes injects the `session_id`; the agent cannot pass an arbitrary session id |
@@ -396,21 +408,24 @@ way to get token stats in mobile chats). No desktop app or dashboard required.
 Example:
 
 ```
-> how many tokens did I use today?
+> how many tokens did I use yesterday?
 
-token_stats {"window": "1d"}
+token_stats {"date": "yesterday"}
 ```
 
 The returned text is the same `/tokenstats` block shown above — USD list price
 with the EUR mirror in parentheses, unpriced rows `—`, total `≈`. Same
 read-only `ledger.db` (`mode=ro`) path, same semantics as the command (no user
 price overrides, region factor or currency toggle); both share one parser, so
-tool and command cannot disagree.
+tool and command cannot disagree. Attribution is per session: a session counts
+on the local calendar day of its last activity (state.db `last_activity_at`,
+fallback ledger `first_seen`), not per message — a session spanning midnight
+counts on its last-activity day.
 
 It needs the same ledger daemon and the same `tokenstats` plugin enablement as
 the command. If the plugin files were updated while the plugin was enabled,
 restart or reload the gateway so the new tool registers. The `/tokenstats`
-slash command itself is unchanged.
+slash command accepts the same `yesterday`/`date`/`since`/`until` arguments.
 
 Installed and enabled automatically by the full-stack installer
 (*Install* → Full stack): it deploys `~/.hermes/plugins/tokenstats/` and

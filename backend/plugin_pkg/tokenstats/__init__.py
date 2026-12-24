@@ -176,6 +176,7 @@ def _eur_rate() -> float:
 
 WINDOWS = {
     "1d": ("today", "calendar"),
+    "yesterday": ("yesterday", "day_prev"),
     "5d": ("this workweek", "workweek"),
     "7d": ("last 7 days", "rolling7"),
     "30d": ("this month", "month"),
@@ -248,16 +249,26 @@ def _model_sort_key(key: tuple[str, str], by_cost: bool,
     c = _cost(i, ca, o, key[0], key[1])
     return (c is None, -(c or 0.0), tokens)
 
-HELP = """Usage: /tokenstats [1d|5d|7d|30d|all] [models] [cost] [session] [profile NAME]
+HELP = """Usage: /tokenstats [1d|yesterday|5d|7d|30d|all] [models] [cost] [session] [profile NAME]
+       /tokenstats date today|yesterday|YYYY-MM-DD [models] [profile NAME]
+       /tokenstats since DATE [until DATE] [models] [profile NAME]
 
   /tokenstats            token totals for the last 7 days (default)
   /tokenstats 1d         today only (since local midnight)
+  /tokenstats yesterday  yesterday only (local calendar day)
   /tokenstats 5d         this workweek (since Mon 00:00)
   /tokenstats 30d        this calendar month (since the 1st)
+  /tokenstats date D     one local calendar day: today, yesterday or YYYY-MM-DD
+  /tokenstats since D [until D]
+                         inclusive local calendar days; open-ended when a
+                         bound is omitted (until includes the whole end day)
   /tokenstats models     per-model breakdown for the window
   /tokenstats models cost  breakdown sorted by cost (unpriced last)
   /tokenstats session    THIS session only (the CLI session you are in)
   /tokenstats profile X  read ledger profile X instead of 'default'
+
+Dates select sessions whose last activity falls in the range (local days);
+a session spanning midnight is counted on its last-activity day.
 
 Cost prints USD list price with the EUR list-price mirror in
 parentheses — $1.00 (€0.85) — the same EUR_RATE the desktop pane uses,
@@ -323,15 +334,52 @@ def _heartbeat_age(conn: sqlite3.Connection) -> Optional[float]:
     return (time.time() - row["value"]) if row else None
 
 
-def _cutoff(window: str) -> float:
-    """Epoch cutoff for the window. 0 = no cutoff (whole ledger).
+def _parse_local_date(value: str) -> Optional[datetime.date]:
+    """Parse ``today`` / ``yesterday`` / strict ``YYYY-MM-DD`` to a local date.
+
+    Returns None on anything else — callers turn that into a readable error
+    line (never a traceback, never a guess).
+    """
+    v = str(value or "").strip().lower()
+    today = datetime.date.today()
+    if v == "today":
+        return today
+    if v == "yesterday":
+        return today - datetime.timedelta(days=1)
+    if (len(v) == 10 and v[4] == "-" and v[7] == "-"
+            and v[:4].isdigit() and v[5:7].isdigit() and v[8:].isdigit()):
+        try:
+            return datetime.date.fromisoformat(v)
+        except ValueError:
+            return None
+    return None
+
+
+def _local_midnight(day: datetime.date) -> float:
+    """Local 00:00 of *day* as epoch seconds (datetime-based, DST-safe)."""
+    return datetime.datetime(day.year, day.month, day.day).timestamp()
+
+
+def _day_label(day: datetime.date) -> str:
+    """Readable header label for one local calendar day."""
+    today = datetime.date.today()
+    if day == today:
+        return f"today ({day.isoformat()})"
+    if day == today - datetime.timedelta(days=1):
+        return f"yesterday ({day.isoformat()})"
+    return day.isoformat()
+
+
+def _window_bounds(window: str) -> tuple[float, float]:
+    """``(since_inclusive, until_exclusive)`` for a named window; 0 = open.
 
     Calendar semantics, matching the pane's presets:
-      1d  -> local midnight today
-      5d  -> Monday 00:00 of the current week
-      7d  -> rolling 7 days (the one intentionally rolling preset)
-      30d -> the 1st of the current month, local midnight
-      all -> no cutoff
+      1d        -> local midnight today
+      yesterday -> local midnight yesterday to local midnight today
+      5d        -> Monday 00:00 of the current week
+      7d        -> rolling 7 days (the one intentionally rolling preset)
+      30d       -> the 1st of the current month, local midnight
+      all       -> no bounds
 
     Built with datetime rather than time.mktime: mktime on a 9-tuple is
     DST-fragile and can land an hour off on transition days.
@@ -339,7 +387,11 @@ def _cutoff(window: str) -> float:
     kind = WINDOWS[window][1]
     now = datetime.datetime.now()
     if kind == "all":
-        return 0.0
+        return 0.0, 0.0
+    if kind == "day_prev":
+        today = now.date()
+        return (_local_midnight(today - datetime.timedelta(days=1)),
+                _local_midnight(today))
     if kind == "calendar":
         start = now.replace(hour=0, minute=0, second=0, microsecond=0)
     elif kind == "workweek":
@@ -348,8 +400,13 @@ def _cutoff(window: str) -> float:
     elif kind == "month":
         start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
     else:  # rolling7
-        return time.time() - 7 * 86400
-    return start.timestamp()
+        return time.time() - 7 * 86400, 0.0
+    return start.timestamp(), 0.0
+
+
+def _cutoff(window: str) -> float:
+    """Lower bound of a named window (kept for callers/tests; 0 = open)."""
+    return _window_bounds(window)[0]
 
 
 def _fmt_int(n: int) -> str:
@@ -439,6 +496,18 @@ def _session_activity() -> dict:
 
 def _render(window: str, want_models: bool, profile: str,
             want_cost_sort: bool = False) -> str:
+    since, until = _window_bounds(window)
+    return _render_bounds(since, until, WINDOWS[window][0],
+                          want_models, profile, want_cost_sort)
+
+
+def _render_bounds(since: float, until: float, label: str,
+                   want_models: bool, profile: str,
+                   want_cost_sort: bool = False) -> str:
+    """Render one aggregate block for the half-open activity window
+    ``[since, until)`` (0 = open bound). Shared by named presets and
+    explicit date/range queries so every view uses the same attribution
+    and formatting."""
     # Profil-Allowlist vor dem Pfadbau (Security-Batch C1): unbekannte
     # Profile erreichen _ledger_path nie — die Reply nennt nur bekannte
     # Profile statt den früheren 'expected: {path}'-Pfad zu echoen.
@@ -451,7 +520,6 @@ def _render(window: str, want_models: bool, profile: str,
         return f"Token Stats: ledger at {path} is unreadable (permissions?)."
 
     try:
-        cutoff = _cutoff(window)
         all_rows = _rows(conn)
         age = _heartbeat_age(conn)
     except sqlite3.Error as exc:
@@ -461,15 +529,14 @@ def _render(window: str, want_models: bool, profile: str,
 
     # Window on REAL session activity (state.db last_activity_at), falling
     # back to the ledger's first_seen for sessions state.db no longer knows.
-    # Never on last_poll — see _session_activity().
+    # Never on last_poll — see _session_activity(). `until` is exclusive.
     activity = _session_activity()
     rows = []
     for r in all_rows:
         when = activity.get(r["session_id"]) or r["first_seen"] or 0
-        if not cutoff or when >= cutoff:
+        if (not since or when >= since) and (not until or when < until):
             rows.append(r)
 
-    label = WINDOWS[window][0]
     lines = [f"Token Stats — {label} (profile: {profile})", "─" * 46]
 
     if not rows:
@@ -669,6 +736,9 @@ def _handle_usage(raw_args: str = "", **kwargs) -> str:
         want_session = False
         want_cost_sort = False
         profile = "default"
+        date_arg = None
+        since_arg = None
+        until_arg = None
 
         i = 0
         while i < len(tokens):
@@ -684,6 +754,18 @@ def _handle_usage(raw_args: str = "", **kwargs) -> str:
                 want_cost_sort = True
             elif tok == "session":
                 want_session = True
+            elif tok in {"date", "since", "until"}:
+                if i + 1 >= len(tokens):
+                    return (f"Token Stats: '{tok}' needs a date "
+                            "(today, yesterday or YYYY-MM-DD).\n\n" + HELP)
+                value = tokens[i + 1]
+                if tok == "date":
+                    date_arg = value
+                elif tok == "since":
+                    since_arg = value
+                else:
+                    until_arg = value
+                i += 1
             elif tok == "profile":
                 if i + 1 >= len(tokens):
                     return "Token Stats: 'profile' needs a name.\n\n" + HELP
@@ -696,6 +778,46 @@ def _handle_usage(raw_args: str = "", **kwargs) -> str:
         if want_session:
             sid = str(kwargs.get("session_id") or "")
             return _render_session(sid, want_models, profile)
+
+        # Explicit dates win over a named preset (the tool's date/since/until
+        # args and `window` may arrive together); `date` wins over since/until.
+        if date_arg is not None:
+            day = _parse_local_date(date_arg)
+            if day is None:
+                return (f"Token Stats: invalid date '{date_arg}'. "
+                        "Use today, yesterday or YYYY-MM-DD.")
+            return _render_bounds(
+                _local_midnight(day),
+                _local_midnight(day + datetime.timedelta(days=1)),
+                _day_label(day), want_models, profile, want_cost_sort,
+            )
+
+        if since_arg is not None or until_arg is not None:
+            since_day = (_parse_local_date(since_arg)
+                         if since_arg is not None else None)
+            until_day = (_parse_local_date(until_arg)
+                         if until_arg is not None else None)
+            if since_arg is not None and since_day is None:
+                return (f"Token Stats: invalid date '{since_arg}'. "
+                        "Use today, yesterday or YYYY-MM-DD.")
+            if until_arg is not None and until_day is None:
+                return (f"Token Stats: invalid date '{until_arg}'. "
+                        "Use today, yesterday or YYYY-MM-DD.")
+            if since_day and until_day and since_day > until_day:
+                return "Token Stats: 'since' must not be after 'until'."
+            since = _local_midnight(since_day) if since_day else 0.0
+            until = (_local_midnight(until_day + datetime.timedelta(days=1))
+                     if until_day else 0.0)
+            if since_day and until_day:
+                label = (_day_label(since_day) if since_day == until_day
+                         else f"{since_day.isoformat()} … {until_day.isoformat()}")
+            elif since_day:
+                label = f"since {since_day.isoformat()}"
+            else:
+                label = f"through {until_day.isoformat()}"
+            return _render_bounds(since, until, label, want_models,
+                                  profile, want_cost_sort)
+
         return _render(window, want_models, profile, want_cost_sort)
     except Exception as exc:  # noqa: BLE001 — a slash command must never raise
         logger.debug("usage: handler failed", exc_info=True)
@@ -718,24 +840,56 @@ TOOL_SCHEMA = {
         "Read the local token-stats known ledger READ-ONLY and report "
         "token totals and API list-price cost estimates. Use it when the "
         "user asks how many tokens they used or how much they spent on "
-        "LLM usage: today (1d), this workweek (5d), the rolling last 7 "
-        "days (7d, the default), this calendar month (30d), all time "
-        "(all), per model, or for the current session. Output is "
-        "identical to the /tokenstats slash command: USD list price with "
-        "an EUR mirror in parentheses; unpriced models show '—' and are "
-        "excluded from the total, which is then marked '≈'."
+        "LLM usage: today (1d), yesterday, a specific date, a date range, "
+        "this workweek (5d), the rolling last 7 days (7d, the default), "
+        "this calendar month (30d), all time (all), per model, or for the "
+        "current session. Output is identical to the /tokenstats slash "
+        "command: USD list price with an EUR mirror in parentheses; "
+        "unpriced models show '—' and are excluded from the total, which "
+        "is then marked '≈'. Attribution is per session: a session counts "
+        "on the local calendar day of its last activity (state.db "
+        "last_activity_at, fallback ledger first_seen), not per message — "
+        "a session spanning midnight counts on its last-activity day."
     ),
     "parameters": {
         "type": "object",
         "properties": {
             "window": {
                 "type": "string",
-                "enum": ["1d", "5d", "7d", "30d", "all"],
+                "enum": ["1d", "yesterday", "5d", "7d", "30d", "all"],
                 "description": (
-                    "Time window: 1d = today, 5d = this workweek, "
-                    "7d = rolling last 7 days (the default), 30d = this "
-                    "calendar month, all = whole ledger. Ignored when "
-                    "session is true."
+                    "Named time window: 1d = today, yesterday = yesterday "
+                    "only, 5d = this workweek, 7d = rolling last 7 days "
+                    "(the default), 30d = this calendar month, all = whole "
+                    "ledger. Ignored when session is true or date/since/"
+                    "until is given."
+                ),
+            },
+            "date": {
+                "type": "string",
+                "description": (
+                    "Single local calendar day: 'today', 'yesterday', or "
+                    "YYYY-MM-DD (e.g. '2026-12-23'). Use this for questions "
+                    "about a specific day such as 'yesterday'. Overrides "
+                    "window and since/until."
+                ),
+            },
+            "since": {
+                "type": "string",
+                "description": (
+                    "First local calendar day included: 'today', "
+                    "'yesterday', or YYYY-MM-DD. Use alone for an "
+                    "open-ended range through now, or with until for a "
+                    "closed range. Overrides window."
+                ),
+            },
+            "until": {
+                "type": "string",
+                "description": (
+                    "Last local calendar day included: 'today', "
+                    "'yesterday', or YYYY-MM-DD (the whole day counts). Use "
+                    "with since for a closed range, or alone from the "
+                    "ledger start through that day. Overrides window."
                 ),
             },
             "models": {
@@ -757,7 +911,7 @@ TOOL_SCHEMA = {
                 "description": (
                     "Report the current session only. Uses the session "
                     "id Hermes injects into the tool call, never a "
-                    "model-supplied id; ignores window."
+                    "model-supplied id; ignores window/date/since/until."
                 ),
             },
             "profile": {
@@ -801,8 +955,21 @@ def _handle_token_stats_tool(args: dict | None = None, **kwargs) -> str:
         if window:
             if window not in WINDOWS:
                 return (f"Token Stats: unknown window '{window}'. "
-                        "Valid windows: 1d, 5d, 7d, 30d, all.")
+                        "Valid windows: 1d, yesterday, 5d, 7d, 30d, all.")
             tokens.append(window)
+
+        for key in ("date", "since", "until"):
+            raw = args.get(key)
+            if raw is None:
+                continue
+            value = str(raw).strip()
+            if not value:
+                continue
+            if any(ch.isspace() for ch in value):
+                return (f"Token Stats: invalid {key} '{value}'. "
+                        "Use today, yesterday or YYYY-MM-DD.")
+            tokens.append(key)
+            tokens.append(value)
 
         if _bool_param(args.get("sort_by_cost")):
             tokens.append("cost")  # parser sets models + cost sort
@@ -830,7 +997,7 @@ def register(ctx) -> None:
         "tokenstats",
         _handle_usage,
         description="Token totals and cost from the token-stats ledger",
-        args_hint="[1d|5d|7d|30d|all|session] [models] [profile NAME]",
+        args_hint="[1d|yesterday|5d|7d|30d|all|session|date D|since D [until D]] [models] [profile NAME]",
     )
     ctx.register_tool(
         name=TOOL_NAME,

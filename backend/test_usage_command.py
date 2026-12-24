@@ -647,8 +647,16 @@ def test_registers_token_stats_tool(usage):
     assert schema["name"] == "token_stats"
     assert tool["handler"] is usage._handle_token_stats_tool
     props = schema["parameters"]["properties"]
-    assert set(props) == {"window", "models", "sort_by_cost", "session", "profile"}
-    assert props["window"]["enum"] == ["1d", "5d", "7d", "30d", "all"]
+    assert set(props) == {
+        "window", "date", "since", "until",
+        "models", "sort_by_cost", "session", "profile",
+    }
+    assert props["window"]["enum"] == [
+        "1d", "yesterday", "5d", "7d", "30d", "all",
+    ]
+    for key in ("date", "since", "until"):
+        assert props[key]["type"] == "string"
+        assert props[key]["description"]
 
 
 def test_token_stats_tool_default_parity(usage, tmp_path):
@@ -709,7 +717,7 @@ def test_token_stats_tool_invalid_args(usage, tmp_path):
     ])
     bad_window = usage._handle_token_stats_tool({"window": "2d"})
     assert "unknown window" in bad_window
-    assert "Valid windows: 1d, 5d, 7d, 30d, all" in bad_window
+    assert "Valid windows: 1d, yesterday, 5d, 7d, 30d, all" in bad_window
     assert "invalid profile name" in usage._handle_token_stats_tool(
         {"profile": "a b"})
     assert usage._handle_token_stats_tool(None) == usage._handle_usage("")
@@ -725,3 +733,125 @@ def test_token_stats_tool_never_raises(usage, tmp_path, monkeypatch):
     monkeypatch.setattr(usage, "_handle_usage", boom)
     out = usage._handle_token_stats_tool({})
     assert "internal error" in out.lower()
+
+
+# ── date / "yesterday" queries (session-activity day attribution) ────
+
+def _day_ts(day, hour=12):
+    import datetime as dt
+    return dt.datetime(day.year, day.month, day.day, hour).timestamp()
+
+
+def test_yesterday_window_bounds(usage):
+    import datetime as dt
+    today = dt.date.today()
+    yesterday = today - dt.timedelta(days=1)
+    since, until = usage._window_bounds("yesterday")
+    assert dt.datetime.fromtimestamp(since) == dt.datetime(
+        yesterday.year, yesterday.month, yesterday.day)
+    assert dt.datetime.fromtimestamp(until) == dt.datetime(
+        today.year, today.month, today.day)
+    assert usage._cutoff("yesterday") == since
+
+
+def test_yesterday_window_only_counts_yesterday(usage, tmp_path):
+    import datetime as dt
+    today = dt.date.today()
+    yesterday = today - dt.timedelta(days=1)
+    _make_ledger(str(tmp_path), [
+        {"sid": "y1", "model": "mistral-large-latest",
+         "in": 1_000_000, "cached": 0, "out": 0, "calls": 1,
+         "first_seen": _day_ts(yesterday)},
+        {"sid": "t1", "model": "codestral-latest",
+         "in": 2_000_000, "cached": 0, "out": 0, "calls": 2,
+         "first_seen": _day_ts(today, hour=0) + 60},
+    ])
+    out = usage._handle_usage("yesterday")
+    assert "Token Stats — yesterday" in out
+    assert "sessions     1" in out
+    assert "$0.50" in out
+    with_models = usage._handle_usage("yesterday models")
+    assert "mistral-large-latest" in with_models
+    assert "codestral-latest" not in with_models
+
+
+def test_date_and_range_queries_are_inclusive_local_days(usage, tmp_path):
+    import datetime as dt
+    today = dt.date.today()
+    d1 = today - dt.timedelta(days=3)
+    d2 = today - dt.timedelta(days=2)
+    d3 = today - dt.timedelta(days=1)
+    _make_ledger(str(tmp_path), [
+        {"sid": "a", "model": "mistral-large-latest",
+         "in": 1_000_000, "cached": 0, "out": 0, "calls": 1,
+         "first_seen": _day_ts(d1)},
+        {"sid": "b", "model": "codestral-latest",
+         "in": 2_000_000, "cached": 0, "out": 0, "calls": 2,
+         "first_seen": _day_ts(d2)},
+        {"sid": "c", "model": "mistral-large-latest",
+         "in": 3_000_000, "cached": 0, "out": 0, "calls": 3,
+         "first_seen": _day_ts(d3)},
+    ])
+    day = usage._handle_usage(f"date {d2.isoformat()}")
+    assert f"Token Stats — {d2.isoformat()}" in day
+    assert "sessions     1" in day
+    assert "$0.60" in day
+
+    yday = usage._handle_usage("date yesterday")
+    assert f"yesterday ({d3.isoformat()})" in yday
+    assert "sessions     1" in yday
+
+    closed = usage._handle_usage(
+        f"since {d1.isoformat()} until {d2.isoformat()}")
+    assert f"{d1.isoformat()} … {d2.isoformat()}" in closed
+    assert "sessions     2" in closed
+
+    open_since = usage._handle_usage(f"since {d2.isoformat()}")
+    assert f"since {d2.isoformat()}" in open_since
+    assert "sessions     2" in open_since
+
+    through = usage._handle_usage(f"until {d2.isoformat()}")
+    assert f"through {d2.isoformat()}" in through
+    assert "sessions     2" in through
+
+
+def test_invalid_date_arguments_are_reported(usage, tmp_path):
+    _make_ledger(str(tmp_path), [])
+    assert "invalid date" in usage._handle_usage("date 2026-13-40")
+    assert "invalid date" in usage._handle_usage("date nope")
+    assert "needs a date" in usage._handle_usage("date")
+    assert "'since' must not be after 'until'" in usage._handle_usage(
+        "since 2026-12-23 until 2026-12-20")
+    assert "invalid date" in usage._handle_usage("since 23.12.2026")
+
+
+def test_token_stats_tool_date_and_range_mapping(usage, tmp_path):
+    import datetime as dt
+    yesterday = dt.date.today() - dt.timedelta(days=1)
+    _make_ledger(str(tmp_path), [
+        {"sid": "y1", "model": "mistral-large-latest",
+         "in": 1_000_000, "cached": 0, "out": 0, "calls": 1,
+         "first_seen": _day_ts(yesterday)},
+    ])
+    assert usage._handle_token_stats_tool(
+        {"date": "yesterday"}) == usage._handle_usage("date yesterday")
+    assert usage._handle_token_stats_tool(
+        {"window": "yesterday"}) == usage._handle_usage("yesterday")
+    assert "sessions     1" in usage._handle_token_stats_tool(
+        {"date": "yesterday"})
+    assert usage._handle_token_stats_tool(
+        {"since": yesterday.isoformat(),
+         "until": yesterday.isoformat()}) == usage._handle_usage(
+        f"since {yesterday.isoformat()} until {yesterday.isoformat()}")
+    # date overrides window; session overrides date.
+    assert usage._handle_token_stats_tool(
+        {"window": "all", "date": "yesterday"}) == usage._handle_usage(
+        "date yesterday")
+    assert "this session" in usage._handle_token_stats_tool(
+        {"date": "yesterday", "session": True}, session_id="y1")
+    assert "invalid date" in usage._handle_token_stats_tool(
+        {"date": "2026-13-40"})
+    assert "invalid date" in usage._handle_token_stats_tool(
+        {"date": "23.12.2026"})
+    assert "invalid date" in usage._handle_token_stats_tool(
+        {"date": "a b"})
