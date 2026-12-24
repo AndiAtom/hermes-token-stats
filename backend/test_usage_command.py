@@ -649,12 +649,13 @@ def test_registers_token_stats_tool(usage):
     props = schema["parameters"]["properties"]
     assert set(props) == {
         "window", "date", "since", "until",
-        "models", "sort_by_cost", "session", "profile",
+        "models", "sort_by_cost", "session", "session_id", "session_name",
+        "profile",
     }
     assert props["window"]["enum"] == [
         "1d", "yesterday", "5d", "7d", "30d", "all",
     ]
-    for key in ("date", "since", "until"):
+    for key in ("date", "since", "until", "session_id", "session_name"):
         assert props[key]["type"] == "string"
         assert props[key]["description"]
 
@@ -855,3 +856,115 @@ def test_token_stats_tool_date_and_range_mapping(usage, tmp_path):
         {"date": "23.12.2026"})
     assert "invalid date" in usage._handle_token_stats_tool(
         {"date": "a b"})
+
+
+# ── session-id / session-name lookup ─────────────────────────────────
+
+def _write_state_db(path, sessions):
+    conn = sqlite3.connect(str(path))
+    conn.execute(
+        "CREATE TABLE sessions (id TEXT PRIMARY KEY, title TEXT, "
+        "display_name TEXT)"
+    )
+    conn.executemany(
+        "INSERT INTO sessions (id, title, display_name) VALUES (?,?,?)",
+        sessions,
+    )
+    conn.commit()
+    conn.close()
+
+
+def _seed_session_lookup(usage, tmp_path, monkeypatch):
+    state = tmp_path / "state.db"
+    _write_state_db(state, [
+        ("local-4182ef42d4782b3049", "Top 10 News von heute #15", None),
+        ("local-abcdef1234567890", "Gestern verbrauchte Tokens abfragen", None),
+        ("local-abcdef9999999999", "Gestern verbrauchte Tokens abfragen", None),
+        ("local-1111aaaa2222bbbb", "Unique named session", "Gateway Name"),
+    ])
+    monkeypatch.setenv("LEDGER_STATE_DB", str(state))
+    _make_ledger(str(tmp_path), [
+        {"sid": "local-4182ef42d4782b3049", "model": "mistral-large-latest",
+         "in": 1_000_000, "cached": 0, "out": 0, "calls": 1},
+        {"sid": "local-abcdef1234567890", "model": "codestral-latest",
+         "in": 2_000_000, "cached": 0, "out": 0, "calls": 2},
+        {"sid": "ledger-only-deadbeef", "model": "mistral-large-latest",
+         "in": 3_000_000, "cached": 0, "out": 0, "calls": 3},
+    ])
+
+
+def test_session_lookup_by_id_prefix_and_title(usage, tmp_path, monkeypatch):
+    _seed_session_lookup(usage, tmp_path, monkeypatch)
+
+    by_id = usage._handle_token_stats_tool(
+        {"session_id": "local-4182ef42d4782b3049"})
+    assert "Top 10 News von heute #15" in by_id
+    assert "$0.50" in by_id
+    assert "local-4182ef…" in by_id
+
+    prefix = usage._handle_token_stats_tool({"session_id": "local-4182ef"})
+    assert prefix == by_id
+
+    by_title = usage._handle_token_stats_tool(
+        {"session_name": "top 10 news von heute #15"})
+    assert by_title == by_id
+
+    display = usage._handle_token_stats_tool(
+        {"session_name": "Gateway Name"})
+    assert "Unique named session" in display
+    assert "$0.00" in display or "no ledger rows" in display
+
+    # Ambiguous title returns candidates (never guesses).
+    ambiguous = usage._handle_token_stats_tool(
+        {"session_name": "Gestern verbrauchte Tokens abfragen"})
+    assert "matches 2 sessions" in ambiguous
+    assert "local-abcdef1234…" in ambiguous
+    assert "local-abcdef9999…" in ambiguous
+    assert "$0.60" not in ambiguous
+
+    # Disambiguate by prefix.
+    chosen = usage._handle_token_stats_tool(
+        {"session_id": "local-abcdef12"})
+    assert "$0.60" in chosen
+    assert "Gestern verbrauchte Tokens abfragen" in chosen
+
+    # Ledger-only session (state.db row gone) still resolves by id.
+    only = usage._handle_token_stats_tool({"session_id": "ledger-only"})
+    assert "$1.50" in only
+    assert "Token Stats — session (" in only or "Token Stats — session " in only
+
+    assert "no session id" in usage._handle_token_stats_tool(
+        {"session_id": "does-not-exist"})
+    assert "no session name" in usage._handle_token_stats_tool(
+        {"session_name": "does-not-exist"})
+
+
+def test_session_lookup_precedence_and_conflicts(usage, tmp_path, monkeypatch):
+    _seed_session_lookup(usage, tmp_path, monkeypatch)
+    by_id = usage._handle_token_stats_tool(
+        {"session_id": "local-4182ef42d4782b3049"})
+    # session_id overrides window/date/session=true; session_name overrides too.
+    assert usage._handle_token_stats_tool(
+        {"session_id": "local-4182ef42d4782b3049", "window": "all",
+         "date": "yesterday", "session": True}) == by_id
+    assert usage._handle_token_stats_tool(
+        {"session_name": "Top 10 News von heute #15", "window": "all"}) == by_id
+    assert "either session_id or session_name" in usage._handle_token_stats_tool(
+        {"session_id": "local-4182", "session_name": "Top 10"})
+
+
+def test_usage_command_session_lookup(usage, tmp_path, monkeypatch):
+    _seed_session_lookup(usage, tmp_path, monkeypatch)
+    by_id = usage._handle_usage("session local-4182ef42d4782b3049")
+    assert "Top 10 News von heute #15" in by_id
+    assert "$0.50" in by_id
+    # Quoted title works; exact/short name also resolves via id-then-title.
+    quoted = usage._handle_usage('session "Top 10 News von heute #15"')
+    assert quoted == by_id
+    short = usage._handle_usage("session local-4182ef")
+    assert short == by_id
+    # `session models` remains "current session + models", not a lookup.
+    current = usage._handle_usage("session models", session_id="local-4182ef42d4782b3049")
+    assert "this session" in current
+    # Unbalanced quote is reported, not a traceback.
+    assert "unbalanced quote" in usage._handle_usage('session "Top 10')

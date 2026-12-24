@@ -316,6 +316,8 @@ same numbers from the prompt:
                             inclusive local dates (omit until for an open end)
 /tokenstats models          per-model breakdown for the window
 /tokenstats session         the session you are in — the CLI twin of the chip
+/tokenstats session ID|"TITLE"
+                            one specific session by id/prefix or quoted title
 /tokenstats profile trading read another ledger profile
 /tokenstats --help          usage text
 ```
@@ -389,10 +391,11 @@ guess.
 The same native plugin also registers an agent-callable tool, `token_stats`
 (toolset `token_stats`), so the agent can answer usage and cost questions in
 natural language — *"how many tokens did I use today?"*, *"what did this week
-cost?"* — on every surface that has an agent loop: Hermes Desktop, the WebApp,
-CLI/TUI, messaging gateways, and the official Hermes Mobile app's chat (a
-native client that does not render desktop plugin panes, so the tool is the
-way to get token stats in mobile chats). No desktop app or dashboard required.
+cost?"*, *"how many tokens did session local-4182ef use?"* — on every surface
+that has an agent loop: Hermes Desktop, the WebApp, CLI/TUI, messaging
+gateways, and the official Hermes Mobile app's chat (a native client that does
+not render desktop plugin panes, so the tool is the way to get token stats in
+mobile chats). No desktop app or dashboard required.
 
 | Parameter | Type | Default | Meaning |
 |---|---|---|---|
@@ -402,7 +405,9 @@ way to get token stats in mobile chats). No desktop app or dashboard required.
 | `until` | string | — | last local calendar day included (`today`/`yesterday`/`YYYY-MM-DD`, whole day counts); alone runs from the ledger start through that day |
 | `models` | boolean | `false` | include the per-model breakdown for the window |
 | `sort_by_cost` | boolean | `false` | sort the model breakdown by cost descending; implies `models` |
-| `session` | boolean | `false` | current session only — Hermes injects the `session_id`; the agent cannot pass an arbitrary session id |
+| `session` | boolean | `false` | current session only — Hermes injects the `session_id`; the agent cannot pass an arbitrary session id; ignored when `session_id`/`session_name` is given |
+| `session_id` | string | — | look up one specific session by full id or unique id prefix (e.g. `local-4182ef`); overrides `window`/`date`/`since`/`until` and `session`; ambiguous prefixes return candidate ids |
+| `session_name` | string | — | look up one specific session by title/name (case-insensitive: exact match first, else substring); ambiguous matches return candidate ids/titles — retry with `session_id` |
 | `profile` | string | `default` | ledger profile directory name |
 
 Example:
@@ -412,6 +417,11 @@ Example:
 
 token_stats {"date": "yesterday"}
 ```
+
+Session lookup takes an id or unique prefix via `session_id`, or a title via
+`session_name` (exact case-insensitive title/display name first, then
+substring). Ambiguous matches list candidates instead of guessing; sessions
+that exist only in the ledger (state.db row gone) resolve by id as well.
 
 The returned text is the same `/tokenstats` block shown above — USD list price
 with the EUR mirror in parentheses, unpriced rows `—`, total `≈`. Same

@@ -34,6 +34,7 @@ import datetime
 import glob
 import logging
 import os
+import shlex
 import sqlite3
 import time
 from typing import Optional
@@ -183,6 +184,13 @@ WINDOWS = {
     "all": ("all time", "all"),
 }
 
+# Tokens that remain options after `session` in the slash-command parser;
+# anything else directly after `session` is treated as a session id/title query.
+_SESSION_OPTION_WORDS = set(WINDOWS) | {
+    "models", "all-models", "-m", "cost", "session", "profile",
+    "date", "since", "until", "-h", "--help", "help",
+}
+
 
 def _fmt_cost(usd: Optional[float]) -> str:
     """`$X.XX (€Y.YY)` — EUR in parentheses behind USD.
@@ -265,6 +273,8 @@ HELP = """Usage: /tokenstats [1d|yesterday|5d|7d|30d|all] [models] [cost] [sessi
   /tokenstats models     per-model breakdown for the window
   /tokenstats models cost  breakdown sorted by cost (unpriced last)
   /tokenstats session    THIS session only (the CLI session you are in)
+  /tokenstats session ID|"TITLE"
+                         one specific session by id/prefix or quoted title
   /tokenstats profile X  read ledger profile X instead of 'default'
 
 Dates select sessions whose last activity falls in the range (local days);
@@ -624,12 +634,14 @@ def _fmt_age(seconds: float) -> str:
     return f"{seconds / 3600:.1f}h"
 
 
-def _render_session(session_id: str, want_models: bool, profile: str) -> str:
+def _render_session(session_id: str, want_models: bool, profile: str,
+                    *, label: Optional[str] = None) -> str:
     """Per-session view for ``/tokenstats session`` — the CLI twin of the chip.
 
     Same ledger, same price resolution as the aggregate view, restricted to
-    the rows of ONE session (the one the command runs in, injected by core's
-    plugin_command_dispatch as the ``session_id`` context keyword).
+    the rows of ONE session. Defaults to the calling session (injected by
+    core's plugin_command_dispatch as the ``session_id`` context keyword);
+    an explicit lookup passes ``label`` (session title) for the header.
     """
     if not session_id:
         return (
@@ -655,7 +667,8 @@ def _render_session(session_id: str, want_models: bool, profile: str) -> str:
 
     rows = [r for r in all_rows if r["session_id"] == session_id]
     short = session_id[:12] + "…" if len(session_id) > 12 else session_id
-    lines = [f"Token Stats — this session ({short}, profile: {profile})",
+    header = label or "this session"
+    lines = [f"Token Stats — {header} ({short}, profile: {profile})",
              "─" * 46]
 
     if not rows:
@@ -721,6 +734,140 @@ def _render_session(session_id: str, want_models: bool, profile: str) -> str:
     return "\n".join(lines)
 
 
+def _session_title(meta: dict) -> str:
+    """Display title for a session row (title -> display_name -> '')."""
+    raw = meta.get("title") or meta.get("display_name") or ""
+    text = " ".join(str(raw).split())
+    return text[:80] + "…" if len(text) > 80 else text
+
+
+def _session_index(profile: str) -> dict[str, dict]:
+    """Session id -> metadata from state.db, plus ledger-only session ids.
+
+    Read-only: state.db (``LEDGER_STATE_DB`` or ~/.hermes/state.db) supplies
+    titles/display names; the profile's ledger supplies ids whose state.db
+    row is gone (ledger rows outlive deleted sessions). Never raises.
+    """
+    index: dict[str, dict] = {}
+    state_db = os.path.expanduser(
+        os.environ.get("LEDGER_STATE_DB", "~/.hermes/state.db"))
+    if os.path.exists(state_db):
+        try:
+            conn = sqlite3.connect(f"file:{state_db}?mode=ro", uri=True, timeout=5.0)
+            conn.row_factory = sqlite3.Row
+            try:
+                for r in conn.execute(
+                    "SELECT id, title, display_name FROM sessions"
+                ):
+                    sid = str(r["id"])
+                    index[sid] = {
+                        "id": sid,
+                        "title": r["title"],
+                        "display_name": r["display_name"],
+                    }
+            finally:
+                conn.close()
+        except sqlite3.Error:
+            logger.debug("usage: state.db session index query failed", exc_info=True)
+
+    if _known_profile(profile):
+        conn = _connect(_ledger_path(profile))
+        if conn is not None:
+            try:
+                for r in conn.execute(
+                    "SELECT DISTINCT session_id FROM ledger_rows"
+                ):
+                    sid = str(r["session_id"])
+                    index.setdefault(sid, {
+                        "id": sid, "title": None, "display_name": None,
+                    })
+            except sqlite3.Error:
+                logger.debug("usage: ledger session id query failed", exc_info=True)
+            finally:
+                conn.close()
+    return index
+
+
+def _match_sessions(query: str, index: dict[str, dict],
+                    by_id: bool) -> list[dict]:
+    """Match a session query against ids (exact or prefix) or names."""
+    q = (query or "").strip()
+    if not q:
+        return []
+    ql = q.lower()
+    entries = list(index.values())
+    if by_id:
+        exact = [s for s in entries if s["id"].lower() == ql]
+        if exact:
+            return exact
+        return [s for s in entries if s["id"].lower().startswith(ql)]
+
+    def names(s: dict) -> list[str]:
+        out = []
+        for key in ("title", "display_name"):
+            val = s.get(key)
+            if val:
+                out.append(str(val))
+        return out
+
+    folded = q.casefold()
+    exact = [s for s in entries
+             if any(n.casefold() == folded for n in names(s))]
+    if exact:
+        return exact
+    return [s for s in entries
+            if any(folded in n.casefold() for n in names(s))]
+
+
+def _render_session_lookup(query: str, want_models: bool, profile: str,
+                           by_id: Optional[bool] = None) -> str:
+    """Resolve an explicit session id/prefix/name and render its view.
+
+    ``by_id=True`` matches ids only (exact or unique prefix); False matches
+    title/display_name only; None (CLI ``/tokenstats session <query>``) tries
+    id first, then title. Ambiguous queries list candidates instead of
+    guessing.
+    """
+    if not _known_profile(profile):
+        return _no_ledger_reply(profile)
+    index = _session_index(profile)
+    if by_id is None:
+        matches = _match_sessions(query, index, by_id=True)
+        if not matches:
+            matches = _match_sessions(query, index, by_id=False)
+        hint = "use the full session id or a more specific title"
+    elif by_id:
+        matches = _match_sessions(query, index, by_id=True)
+        hint = "use a longer id prefix or the full session id"
+    else:
+        matches = _match_sessions(query, index, by_id=False)
+        hint = "use a more specific title"
+
+    if len(matches) == 1:
+        meta = matches[0]
+        title = _session_title(meta)
+        label = f"session '{title}'" if title else "session"
+        return _render_session(meta["id"], want_models, profile, label=label)
+
+    if not matches:
+        if by_id is None:
+            what = "session id or title"
+        elif by_id:
+            what = "session id"
+        else:
+            what = "session name"
+        return f"Token Stats: no {what} matches '{query}'."
+
+    lines = [f"Token Stats: '{query}' matches {len(matches)} sessions — {hint}:"]
+    for meta in matches[:8]:
+        short = meta["id"][:16] + "…" if len(meta["id"]) > 16 else meta["id"]
+        title = _session_title(meta)
+        lines.append(f"  {short}" + (f"  {title}" if title else ""))
+    if len(matches) > 8:
+        lines.append(f"  … and {len(matches) - 8} more")
+    return "\n".join(lines)
+
+
 def _handle_usage(raw_args: str = "", **kwargs) -> str:
     """Render the ``/tokenstats`` block. Never raises: every failure becomes a line.
 
@@ -730,7 +877,10 @@ def _handle_usage(raw_args: str = "", **kwargs) -> str:
     every surface (TUI, gateway, CLI) without any plugin-side plumbing.
     """
     try:
-        tokens = (raw_args or "").split()
+        try:
+            tokens = shlex.split(raw_args or "")
+        except ValueError:
+            return "Token Stats: unbalanced quote in arguments.\n\n" + HELP
         window = "7d"
         want_models = False
         want_session = False
@@ -739,6 +889,7 @@ def _handle_usage(raw_args: str = "", **kwargs) -> str:
         date_arg = None
         since_arg = None
         until_arg = None
+        lookup_query = None
 
         i = 0
         while i < len(tokens):
@@ -754,6 +905,11 @@ def _handle_usage(raw_args: str = "", **kwargs) -> str:
                 want_cost_sort = True
             elif tok == "session":
                 want_session = True
+                if i + 1 < len(tokens):
+                    nxt = tokens[i + 1]
+                    if nxt.lower() not in _SESSION_OPTION_WORDS:
+                        lookup_query = nxt
+                        i += 1
             elif tok in {"date", "since", "until"}:
                 if i + 1 >= len(tokens):
                     return (f"Token Stats: '{tok}' needs a date "
@@ -776,6 +932,9 @@ def _handle_usage(raw_args: str = "", **kwargs) -> str:
             i += 1
 
         if want_session:
+            if lookup_query is not None:
+                return _render_session_lookup(lookup_query, want_models,
+                                              profile)
             sid = str(kwargs.get("session_id") or "")
             return _render_session(sid, want_models, profile)
 
@@ -842,14 +1001,16 @@ TOOL_SCHEMA = {
         "user asks how many tokens they used or how much they spent on "
         "LLM usage: today (1d), yesterday, a specific date, a date range, "
         "this workweek (5d), the rolling last 7 days (7d, the default), "
-        "this calendar month (30d), all time (all), per model, or for the "
-        "current session. Output is identical to the /tokenstats slash "
-        "command: USD list price with an EUR mirror in parentheses; "
-        "unpriced models show '—' and are excluded from the total, which "
-        "is then marked '≈'. Attribution is per session: a session counts "
-        "on the local calendar day of its last activity (state.db "
-        "last_activity_at, fallback ledger first_seen), not per message — "
-        "a session spanning midnight counts on its last-activity day."
+        "this calendar month (30d), all time (all), per model, the "
+        "current session, or one specific session by id/prefix "
+        "(session_id) or title (session_name). Output is identical to "
+        "the /tokenstats slash command: USD list price with an EUR "
+        "mirror in parentheses; unpriced models show '—' and are "
+        "excluded from the total, which is then marked '≈'. Attribution "
+        "is per session: a session counts on the local calendar day of "
+        "its last activity (state.db last_activity_at, fallback ledger "
+        "first_seen), not per message — a session spanning midnight "
+        "counts on its last-activity day."
     ),
     "parameters": {
         "type": "object",
@@ -861,8 +1022,9 @@ TOOL_SCHEMA = {
                     "Named time window: 1d = today, yesterday = yesterday "
                     "only, 5d = this workweek, 7d = rolling last 7 days "
                     "(the default), 30d = this calendar month, all = whole "
-                    "ledger. Ignored when session is true or date/since/"
-                    "until is given."
+                    "ledger. Ignored when session is true, when session_id/"
+                    "session_name is given, or when date/since/until is "
+                    "given."
                 ),
             },
             "date": {
@@ -911,7 +1073,28 @@ TOOL_SCHEMA = {
                 "description": (
                     "Report the current session only. Uses the session "
                     "id Hermes injects into the tool call, never a "
-                    "model-supplied id; ignores window/date/since/until."
+                    "model-supplied id; ignores window/date/since/until. "
+                    "Ignored when session_id or session_name is given."
+                ),
+            },
+            "session_id": {
+                "type": "string",
+                "description": (
+                    "Look up one specific session by full id or unique id "
+                    "prefix (e.g. 'local-4182ef42…'). Returns that "
+                    "session's token/cost view; overrides window/date/"
+                    "since/until and session. Ambiguous prefixes return "
+                    "the matching candidates."
+                ),
+            },
+            "session_name": {
+                "type": "string",
+                "description": (
+                    "Look up one specific session by title/name "
+                    "(case-insensitive: exact match first, else substring). "
+                    "Ambiguous matches return candidate ids/titles — retry "
+                    "with session_id. Overrides window/date/since/until "
+                    "and session."
                 ),
             },
             "profile": {
@@ -940,15 +1123,37 @@ def _bool_param(value) -> bool:
 def _handle_token_stats_tool(args: dict | None = None, **kwargs) -> str:
     """Agent-tool entry point: map structured args onto the parser, delegate.
 
-    Never raises. Builds the whitespace-separated token string
-    `_handle_usage` parses and returns its output unchanged, so the tool
-    output equals the /tokenstats command. The session view is driven by
-    the session_id Hermes injects via **kwargs; the model cannot supply
-    a session id.
+    Never raises. Structured time args map onto the token string
+    `_handle_usage` parses and return its output unchanged, so the tool
+    output equals the /tokenstats command. Explicit session lookup
+    (session_id/session_name) resolves through the read-only session index
+    first. The current-session view is driven by the session_id Hermes
+    injects via **kwargs; the model cannot choose a different id there.
     """
     try:
         if not isinstance(args, dict):
             args = {}
+        profile = str(args.get("profile") or "").strip()
+        if profile and any(ch.isspace() for ch in profile):
+            return f"Token Stats: invalid profile name '{profile}'."
+
+        sid_query = str(args.get("session_id") or "").strip()
+        name_query = str(args.get("session_name") or "").strip()
+        if sid_query and name_query:
+            return "Token Stats: use either session_id or session_name, not both."
+        if sid_query or name_query:
+            want_models_lookup = (
+                _bool_param(args.get("models"))
+                or _bool_param(args.get("sort_by_cost"))
+            )
+            if sid_query:
+                return _render_session_lookup(
+                    sid_query, want_models_lookup, profile or "default",
+                    by_id=True)
+            return _render_session_lookup(
+                name_query, want_models_lookup, profile or "default",
+                by_id=False)
+
         tokens: list[str] = []
 
         window = str(args.get("window") or "").strip().lower()
@@ -979,10 +1184,7 @@ def _handle_token_stats_tool(args: dict | None = None, **kwargs) -> str:
         if _bool_param(args.get("session")):
             tokens.append("session")
 
-        profile = str(args.get("profile") or "").strip()
         if profile:
-            if any(ch.isspace() for ch in profile):
-                return f"Token Stats: invalid profile name '{profile}'."
             tokens.append("profile")
             tokens.append(profile)
 
@@ -997,7 +1199,7 @@ def register(ctx) -> None:
         "tokenstats",
         _handle_usage,
         description="Token totals and cost from the token-stats ledger",
-        args_hint="[1d|yesterday|5d|7d|30d|all|session|date D|since D [until D]] [models] [profile NAME]",
+        args_hint="[1d|yesterday|5d|7d|30d|all|session [ID|TITLE]|date D|since D [until D]] [models] [profile NAME]",
     )
     ctx.register_tool(
         name=TOOL_NAME,
