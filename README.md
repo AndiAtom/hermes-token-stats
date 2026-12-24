@@ -1,3 +1,5 @@
+![Token Stats — title banner](docs/banner.png)
+
 # hermes-token-stats
 
 > [!NOTE]
