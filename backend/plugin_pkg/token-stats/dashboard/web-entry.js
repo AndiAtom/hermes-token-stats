@@ -755,7 +755,8 @@
   //    launch discount on the models page — entered at LIST prices (decision 2026-11-28: conservative, the sale is temporary); the
   //    discounted rates are documented on the entries and can be layered
   //    per-user via prices.json overrides if ever wanted.
-  //    55 table entries (49 paid catalog models + beam-contributor,
+  //    56 table entries (49 paid catalog models + qwen3-embedding-8b
+  //    embedding helper, 2026-12-29 + beam-contributor,
   //    subq-savant-1.4-free and iceman-contributor-free at $0 +
   //    muse-spark-1.2/1.3-contributor + 'hy4' ledger-ID alias). Known-$0
   //    contributor models ARE priced at 0 so the UI shows $0.00 — '—'
@@ -812,6 +813,7 @@
     'muse-spark-1.2-contributor': { input: 0.1, cached: 0.002, output: 0.2 },  // contributor tier (training:true); API list 01.12.2026
     'muse-spark-1.3-contributor': { input: 0.1, cached: 0.002, output: 0.2 },
     'muse-wonder-1.0': { input: 4, cached: 0.20, output: 20 },
+    'qwen3-embedding-8b': { input: 0.01, cached: 0, output: 0 },  // Go API cost node 29.12.2026: text input $0.01/M, output $0 — embedding model (type: embedding), bills input only; consumer-source model (Hindsight embeddings)
     'qwen3.7-plus': { input: 0.40, cached: 0.04, output: 1.60 },  // backfill 20.12.2026 (Go catalog since 2026-06-02, pre-watch-baseline); API cost node is the only source (console + docs do not list the model); context >256K override $1.20/$0.12/$4.80 not modelled; cache write not modelled; Go-Plus allowance 180/month
     'qwen3.8-flash': { input: 0.15, cached: 0.016, output: 0.47 },
     'qwen3.8-max': { input: 2, cached: 0.25, output: 6 },  // backfill 20.12.2026 (Go catalog since 2026-08-03, pre-watch-baseline); console + docs confirm $2/$0.25/$6 (+$2.50 cache write, not modelled); Go-Plus allowance 60/month
@@ -1022,6 +1024,10 @@
       subTipClose: 'Collapse subagent list',
       auxTipOpen: 'Expand aux-task list (auxiliary calls: background review, compression, vision, title, approval — in the active window)',
       auxTipClose: 'Collapse aux-task list',
+      consHeader: 'Consumers',
+      consumers: (n) => n === 1 ? 'consumer' : 'consumers',
+      consTipOpen: 'Expand consumer list (usage of non-Hermes services — e.g. Hindsight — in the active window)',
+      consTipClose: 'Collapse consumer list',
       modelsColon: 'Models: ',
       dbReset: '⚠ DB reset detected — values from the known ledger (monotonic)',
       dbResetFlag: 'DB reset/anomaly recorded in the ledger — known values stay monotonic',
@@ -1140,6 +1146,10 @@
       subTipClose: 'Subagenten-Liste zuklappen',
       auxTipOpen: 'Aux-Task-Liste aufklappen (Auxiliary-Calls: Hintergrund-Review, Kompression, Vision, Titel, Approval — im aktiven Fenster)',
       auxTipClose: 'Aux-Task-Liste zuklappen',
+      consHeader: 'Consumers',
+      consumers: (n) => n === 1 ? 'Consumer' : 'Consumers',
+      consTipOpen: 'Consumer-Liste aufklappen (Nutzung von Diensten außerhalb von Hermes — z. B. Hindsight — im aktiven Fenster)',
+      consTipClose: 'Consumer-Liste zuklappen',
       modelsColon: 'Modelle: ',
       dbReset: '⚠ DB-Reset erkannt — Werte aus dem Known-Ledger (monoton)',
       dbResetFlag: 'DB-Reset/Anomalie im Ledger verzeichnet — known-Werte bleiben monoton',
@@ -1252,6 +1262,10 @@
       subTipClose: 'Replier la liste des subagents',
       auxTipOpen: 'Déplier la liste des Aux-Tasks (appels auxiliaires : revue en arrière-plan, compression, vision, titre, approval — dans la fenêtre active)',
       auxTipClose: 'Replier la liste des Aux-Tasks',
+      consHeader: 'Consumers',
+      consumers: (n) => n === 1 ? 'consumer' : 'consumers',
+      consTipOpen: 'Déplier la liste des consumers (usage de services hors Hermes — p. ex. Hindsight — dans la fenêtre active)',
+      consTipClose: 'Replier la liste des consumers',
       modelsColon: 'Modèles : ',
       dbReset: '⚠ Réinitialisation DB détectée — valeurs issues du Known-Ledger (monotone)',
       dbResetFlag: 'Réinitialisation/anomalie DB enregistrée dans le ledger — les valeurs known restent monotones',
@@ -1364,6 +1378,10 @@
       subTipClose: 'Subagentslijst inklappen',
       auxTipOpen: 'Aux-Task-lijst uitklappen (auxiliary calls: achtergrondreview, compressie, vision, titel, approval — in het actieve venster)',
       auxTipClose: 'Aux-Task-lijst inklappen',
+      consHeader: 'Consumers',
+      consumers: (n) => n === 1 ? 'consumer' : 'consumers',
+      consTipOpen: 'Consumer-lijst uitklappen (gebruik van diensten buiten Hermes — bijv. Hindsight — in het actieve venster)',
+      consTipClose: 'Consumer-lijst inklappen',
       modelsColon: 'Modellen: ',
       dbReset: '⚠ DB-reset gedetecteerd — waarden uit de Known-Ledger (monotonic)',
       dbResetFlag: 'DB-reset/anomalie geregistreerd in het ledger — known-waarden blijven monotoon',
@@ -1476,6 +1494,10 @@
       subTipClose: 'Comprimi lista subagent',
       auxTipOpen: 'Espandi lista Aux-Tasks (chiamate ausiliarie: revisione in background, compressione, vision, titolo, approval — nella finestra attiva)',
       auxTipClose: 'Comprimi lista Aux-Tasks',
+      consHeader: 'Consumers',
+      consumers: (n) => n === 1 ? 'consumer' : 'consumers',
+      consTipOpen: 'Espandi la lista consumer (utilizzo di servizi fuori Hermes — es. Hindsight — nella finestra attiva)',
+      consTipClose: 'Comprimi la lista consumer',
       modelsColon: 'Modelli: ',
       dbReset: '⚠ Reset DB rilevato — valori dal Known-Ledger (monotono)',
       dbResetFlag: 'Reset/anomalia DB registrata nel ledger — i valori known restano monotoni',
@@ -1850,6 +1872,31 @@
     return state
   }
 
+  // v1.5.0: consumer usage (optional backend feature): services that run
+  // models outside Hermes (e.g. Hindsight). null when the backend has no
+  // consumers configured (feature off) or the route fails.
+  function useConsumers(range, reload) {
+    const win = windowFor(range)
+    const since = win.since, until = win.until
+    const [state, setState] = useState(null)
+    useEffect(() => {
+      let dead = false
+      const load = async () => {
+        try {
+          const res = await fetchJSON(
+            `/api/plugins/token-stats/consumers?since=${since}&until=${until}&days=0`)
+          if (!dead) setState(res && res.configured ? res : null)
+        } catch (e) {
+          if (!dead) setState(null)
+        }
+      }
+      load()
+      const iv = setInterval(load, 30_000)
+      return () => { dead = true; clearInterval(iv) }
+    }, [range, since, until, reload])
+    return state
+  }
+
   // Anomaly lookup: /events per session (once per session-ID set, capped
   // at 60 lookups) → Set of session IDs with at least one decrease event.
   function useAnomalies(sids) {
@@ -1921,6 +1968,15 @@
     const [modelOpen, setModelOpen] = useState(!NARROW_INIT) // expanded desktop, collapsed narrow
     const [subOpen, setSubOpen] = useState(!NARROW_INIT)
     const [auxOpen, setAuxOpen] = useState(!NARROW_INIT)
+    const [consOpen, setConsOpen] = useState(!NARROW_INIT)
+    // v1.5.0: expanded consumer rows (per-model breakdown) — {cid: true}
+    const [consExpanded, setConsExpanded] = useState({})
+    const toggleConsExpand = (cid) => setConsExpanded(prev => {
+      const next = { ...prev }
+      if (next[cid]) delete next[cid]
+      else next[cid] = true
+      return next
+    })
     const [histMetric, setHistMetric] = useState('tokens') // 'tokens' | 'cost'
     const [reload, setReload] = useState(0)
     // v1.2.0: settings view (pane parity) — flips the body stack for the
@@ -1970,6 +2026,8 @@
     const ledgerOk = ledger && ledger.ok
     const histSessions = ledgerOk ? (ledger.res.sessions || []) : []
     const histByModel = ledgerOk ? (ledger.res.model_usage || []) : []
+    // v1.5.0: consumer usage (optional) — null when not configured
+    const consumers = useConsumers(range, reload)
 
     // v1.2.0: backend control for the settings section — health only
     // polls while the settings view is open; the countdown ticker (now)
@@ -2118,6 +2176,51 @@
       .sort((a, b) => ((b.in + b.cached + b.out) - (a.in + a.cached + a.out)))
     const maxAuxTotal = auxAggList.reduce((m, e) => Math.max(m, e.in + e.cached + e.out), 0)
 
+    // v1.5.0: consumer aggregate (footer "N Consumers" toggle) — usage of
+    // services that run models OUTSIDE Hermes (Hindsight, …). Same row
+    // shape as the aux-task list (relative bars, tokens, estimated cost)
+    // but a SEPARATE bucket: it never counts into the session totals.
+    const consAgg = {}
+    const consUsage = consumers && Array.isArray(consumers.usage) ? consumers.usage : []
+    for (const u of consUsage) {
+      const a = consAgg[u.consumer_id] || (consAgg[u.consumer_id] = {
+        cid: u.consumer_id, in: 0, cached: 0, out: 0, calls: 0, errors: 0,
+        cost: 0, unpriced: false, models: new Map(),
+      })
+      const uIn = u.input_tokens || 0
+      const uCached = u.cache_read_tokens || 0
+      const uOut = u.output_tokens || 0
+      a.in += uIn
+      a.cached += uCached
+      a.out += uOut
+      a.calls += u.api_calls || 0
+      a.errors += u.error_calls || 0
+      const c = estimateCost({
+        input: uIn, cache_read: uCached, output: uOut,
+        model: u.model, billing_provider: u.provider,
+      })
+      if (c != null) a.cost += c
+      else if ((uIn + uOut) > 0) a.unpriced = true
+      const mk = (u.model || '') + '|' + (u.provider || '')
+      const mo = a.models.get(mk) || { in: 0, cached: 0, out: 0, calls: 0, cost: 0, unpriced: false }
+      mo.in += uIn
+      mo.cached += uCached
+      mo.out += uOut
+      mo.calls += u.api_calls || 0
+      // per-model cost (v1.5.0 click-to-expand breakdown)
+      if (c != null) mo.cost += c
+      else if ((uIn + uOut) > 0) mo.unpriced = true
+      a.models.set(mk, mo)
+    }
+    const consAggList = Object.values(consAgg)
+      .sort((a, b) => ((b.in + b.cached + b.out) - (a.in + a.cached + a.out)))
+    const maxConsTotal = consAggList.reduce((m, e) => Math.max(m, e.in + e.cached + e.out), 0)
+    const consMeta = {}
+    for (const c of (consumers && Array.isArray(consumers.consumers) ? consumers.consumers : [])) {
+      consMeta[c.id] = c
+    }
+    const consLabel = (cid) => { const m = consMeta[cid]; return m && m.name ? m.name : cid }
+
     // Anomaly flags (⚠ DB-Reset), fetched once per session-ID set.
     const anomalySids = useAnomalies(ledgerOk ? histSessions.map(s => s.id) : [])
 
@@ -2214,12 +2317,19 @@
     // server-side (limit-independent). Server totals win; the local
     // rows-reduce stays as fallback for old backends without the param.
     const ledTotals = ledgerOk && ledger.res.totals ? ledger.res.totals : null
-    const grandInput = ledTotals ? ledTotals.input_tokens
-      : rows.reduce((s, r) => s + (r.u.input || 0), 0)
-    const grandCached = ledTotals ? ledTotals.cache_read_tokens
-      : rows.reduce((s, r) => s + (r.u.cache_read || 0), 0)
-    const grandOutput = ledTotals ? ledTotals.output_tokens
-      : rows.reduce((s, r) => s + (r.u.output || 0), 0)
+    // v1.5.0: consumer totals (services outside Hermes, e.g. Hindsight)
+    // count INTO the summary grand totals — real spend of the window.
+    const consGrand = consAggList.reduce((acc, a) => {
+      acc.in += a.in; acc.cached += a.cached; acc.out += a.out
+      acc.cost += a.cost; acc.unpriced = acc.unpriced || a.unpriced
+      return acc
+    }, { in: 0, cached: 0, out: 0, cost: 0, unpriced: false })
+    const grandInput = (ledTotals ? ledTotals.input_tokens
+      : rows.reduce((s, r) => s + (r.u.input || 0), 0)) + consGrand.in
+    const grandCached = (ledTotals ? ledTotals.cache_read_tokens
+      : rows.reduce((s, r) => s + (r.u.cache_read || 0), 0)) + consGrand.cached
+    const grandOutput = (ledTotals ? ledTotals.output_tokens
+      : rows.reduce((s, r) => s + (r.u.output || 0), 0)) + consGrand.out
     let grandCost = 0
     let unpricedRows = 0
     if (ledTotals) {
@@ -2238,6 +2348,9 @@
         else if ((r.u.input || 0) + (r.u.output || 0) > 0) unpricedRows++
       }
     }
+    // v1.5.0: consumer cost joins the summary total (see consGrand above)
+    grandCost += consGrand.cost
+    const grandUnpricedAny = unpricedRows > 0 || consGrand.unpriced
 
     const onSortHeader = (key) => {
       if (sortBy === key) {
@@ -2496,10 +2609,10 @@
                       // port kept it untranslated here (byte-identical rule);
                       // t('unpricedExcluded') is only used in day-separator
                       // and chip contexts on the desktop side.
-                      ? `${t('grandTotalTip', fmtCost(grandCost, { full: true }))}${unpricedRows > 0 ? ` — ${unpricedRows} unpriced session(s) excluded` : ''}`
+                      ? `${t('grandTotalTip', fmtCost(grandCost, { full: true }))}${unpricedRows > 0 ? ` — ${unpricedRows} unpriced session(s) excluded` : ''}${consAggList.length > 0 ? ` · incl. consumers: ${fmtCost(consGrand.cost, { full: true })}` : ''}`
                       : t('knownLedger'),
                   }, grandCost > 0
-                    ? `${unpricedRows > 0 ? '≈ ' : ''}${fmtCost(grandCost)}`
+                    ? `${grandUnpricedAny ? '≈ ' : ''}${fmtCost(grandCost)}`
                     : '—'),
                 ))))
         : null,
@@ -2793,6 +2906,74 @@
               })))
         : null,
 
+      // v1.5.0: consumer breakdown (footer "N Consumers" toggle) — same
+      // pattern as the aux-task list; a SEPARATE bucket (never in the
+      // session totals above).
+      consOpen && consAggList.length > 0
+        ? h('div', { className: 'ts-brkwrap' },
+            h('div', { className: 'ts-brkhead' },
+              h('span', { className: 'up' }, t('consHeader')),
+              h('span', {}, `${consAggList.length} ${t('consumers', consAggList.length)}`)),
+            h('div', { className: 'ts-brklist' },
+              consAggList.flatMap(a => {
+                const total = a.in + a.cached + a.out
+                const meta = consMeta[a.cid] || {}
+                const open = Boolean(consExpanded[a.cid])
+                const bar = maxConsTotal > 0 && total > 0
+                  ? h('div', { className: 'ts-brkbar', style: { width: Math.max(4, total / maxConsTotal * 100) + '%' } })
+                  : null
+                const modelTip = a.models.size > 0
+                  ? '\n' + t('modelsColon') + [...a.models.entries()]
+                      .map(([mk, v]) => `${providerLabel(...mk.split('|'))}: in ${fmt(v.in)}, ⚡ ${fmt(v.cached)}, out ${fmt(v.out)}`)
+                      .join(' · ')
+                  : ''
+                const errTip = meta.last_error ? ` · ⚠ ${meta.last_error}` : ''
+                const els = [h('div', {
+                  className: 'ts-brkrow',
+                  key: 'cons-' + a.cid,
+                  style: { cursor: 'pointer' },
+                  title: `${consLabel(a.cid)} (${a.cid})\nIn: ${fmtFull(a.in)} · ⚡: ${fmtFull(a.cached)} · Out: ${fmtFull(a.out)}\n${t('grandTotalWord')} ${fmtFull(total)} ${t('tokensWord')} · Calls: ${fmtFull(a.calls)}${a.errors > 0 ? ` · ⚠ ${a.errors}` : ''}${a.cost > 0 ? ` · ${t('estimated')}: ${fmtCost(a.cost, { full: true })}${a.unpriced ? ' ' + t('auxUnpricedNote') : ''}` : ''}${modelTip}${errTip}`,
+                  onClick: () => toggleConsExpand(a.cid),
+                },
+                  bar,
+                  h('div', { className: 'ts-brkname' },
+                    h('span', { className: 'mt' }, open ? '▾' : '▸'),
+                    h('span', { className: 'nm' }, consLabel(a.cid)),
+                    h('span', { className: 'mt' }, t('consumers', 1))),
+                  h('div', { className: 'ts-brknum' },
+                    h('span', { title: `${t('totalTokens')}: ${fmtFull(total)}` }, fmt(total)),
+                    h('span', {
+                      className: 'eur',
+                      title: a.cost > 0 ? `${t('estimatedCost')}: ${fmtCost(a.cost, { full: true })}` : undefined,
+                    }, a.cost > 0 ? (a.unpriced ? '≈ ' : '') + fmtCost(a.cost) : '—')))]
+                // v1.5.0: click-to-expand — per-model breakdown under the row
+                if (open) {
+                  const ms = [...a.models.entries()].sort(
+                    (x, y) => ((y[1].in + y[1].cached + y[1].out) - (x[1].in + x[1].cached + x[1].out)))
+                  for (const [mk, v] of ms) {
+                    const mt = v.in + v.cached + v.out
+                    els.push(h('div', {
+                      key: 'cons-' + a.cid + '-m-' + mk,
+                      style: {
+                        display: 'flex', justifyContent: 'space-between', gap: 8,
+                        padding: '2px 8px 2px 20px', fontSize: '0.625rem',
+                        color: 'var(--ui-text-secondary)',
+                      },
+                      title: `${providerLabel(...mk.split('|'))}\nIn: ${fmtFull(v.in)} · ⚡: ${fmtFull(v.cached)} · Out: ${fmtFull(v.out)}\n${t('grandTotalWord')} ${fmtFull(mt)} ${t('tokensWord')} · Calls: ${fmtFull(v.calls)}`,
+                    },
+                      h('span', { style: { overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' } },
+                        providerLabel(...mk.split('|'))),
+                      h('span', { style: { display: 'flex', gap: 8, flexShrink: 0, fontVariantNumeric: 'tabular-nums' } },
+                        h('span', {}, fmt(mt)),
+                        h('span', {
+                          style: { color: 'var(--ui-text-quaternary)', minWidth: '3.5rem', textAlign: 'right' },
+                        }, v.cost > 0 ? (v.unpriced ? '≈ ' : '') + fmtCost(v.cost) : '—'))))
+                  }
+                }
+                return els
+              })))
+        : null,
+
       // Footer: session/model counts + active calendar window.
       // v5.2.0-web: session count covers the FULL window (totals.sessions).
       ledgerOk
@@ -2829,6 +3010,17 @@
                      : t('auxTipOpen'),
                    onClick: () => setAuxOpen(!auxOpen),
                  }, `${auxAggList.length} ${t('auxTasks', auxAggList.length)}`)]
+              : null,
+            consAggList.length > 0
+              ? [' · ',
+                 h('button', {
+                   type: 'button',
+                   className: 'tslink' + (consOpen ? ' on' : ''),
+                   title: consOpen
+                     ? t('consTipClose')
+                     : t('consTipOpen'),
+                   onClick: () => setConsOpen(!consOpen),
+                 }, `${consAggList.length} ${t('consumers', consAggList.length)}`)]
               : null,
             ` · ${windowLabel(range)}`)
         : null,

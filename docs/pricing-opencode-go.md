@@ -1,10 +1,11 @@
 # Pricing — OpenCode Console / Go
 
-- **49 OpenCode Console / Go catalog models** at LIST prices plus 6 helper
+- **49 OpenCode Console / Go catalog models** at LIST prices plus 7 helper
   entries (`beam-contributor` $0, `subq-savant-1.4-free` $0 beta,
   `iceman-contributor-free` $0 contributor, Muse Spark 1.2/1.3 Contributor
-  tiers, `hy4` ledger-ID alias), model IDs verified against the Go API
-  catalog (last full diff 2026-12-24). Wired as
+  tiers, `hy4` ledger-ID alias, `qwen3-embedding-8b` embedding $0.01/M
+  input), model IDs verified against the Go API
+  catalog (last full diff 2026-12-24; +qwen3-embedding-8b 2026-12-29). Wired as
   `PRICES_PROVIDER['opencode-go']` — exact match with the
   `billing_provider` the gateway writes into `state.db`.
 - Dotted OpenCode IDs `glm-5.3` / `glm-5.3-flash` / `deepseek-v4.1-flash`
@@ -15,7 +16,7 @@
   $0.00. '—' stays reserved for genuinely unknown prices, so it can't be
   misread as "free".
 
-## Full catalog (55 entries — USD list price per 1M tokens)
+## Full catalog (56 entries — USD list price per 1M tokens)
 
 | Family | Model | Input | Cached | Output |
 |---|---|---|---|---|
@@ -64,7 +65,8 @@
 | | Muse Spark 1.3 Contributor (`muse-spark-1.3-contributor`)⁶ | 0.10 | 0.002 | 0.20 |
 | Muse | Muse Ember 1.1 (`muse-ember-1.1`)¹¹ | 0.07 | 0.002 | 0.35 |
 | | Muse Wonder 1.0 (`muse-wonder-1.0`) | 4 | 0.20 | 20 |
-| Qwen (Alibaba) | Qwen 3.7 Plus (`qwen3.7-plus`)¹⁶ | 0.40 | 0.04 | 1.60 |
+| Qwen (Alibaba) | Qwen 3 Embedding 8B (`qwen3-embedding-8b`)¹⁹ | 0.01 | 0 | 0 |
+| | Qwen 3.7 Plus (`qwen3.7-plus`)¹⁶ | 0.40 | 0.04 | 1.60 |
 | | Qwen 3.8 Flash (`qwen3.8-flash`) | 0.15 | 0.016 | 0.47 |
 | | Qwen 3.8 Max (`qwen3.8-max`)¹⁶ | 2 | 0.25 | 6 |
 | | Qwen 4 Max (`qwen4-max`)¹⁶ | 1.5 | 0.075 | 4.5 |
@@ -198,6 +200,12 @@ row). Go API list $0.10/$0.01/$0.50, no multiplier; models.dev confirms
 those numbers, the Console listing doesn't carry them yet (statically
 built page, lags behind). 1.5 is the featured variant, same price. Go
 allowance: 120/month on Go Plus.*
+
+¹⁹ *Added 2026-12-29 for consumer tracking: `qwen3-embedding-8b` is an
+embedding model (Go catalog `type: embedding`) — the Go API cost node
+bills text input at $0.01/M, output $0. It surfaces via consumer rows
+(Hindsight embeddings); the first entry of a non-chat model, kept
+deliberately so consumer cost estimates are complete.*
 
 ## List prices, sales documented
 

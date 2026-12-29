@@ -769,6 +769,155 @@ class TestPluginApi(unittest.TestCase):
         j = r.json()
         assert j["stored"] == {"prices": 2, "providerPrices": 1}, j
 
+    # ── v1.5.0: optional consumer tracking (/consumers) ───────────────
+
+    def _write_consumers_cfg(self, entries):
+        import json
+        os.makedirs(self.env.base, exist_ok=True)
+        p = os.path.join(self.env.base, "consumers.json")
+        with open(p, "w") as f:
+            json.dump({"consumers": entries}, f)
+        self.addCleanup(lambda: os.path.exists(p) and os.unlink(p))
+
+    def _seed_consumers_db(self, rows, meta=()):
+        os.makedirs(self.env.base, exist_ok=True)
+        path = os.path.join(self.env.base, "consumers.db")
+        for suffix in ("", "-wal", "-shm"):
+            if os.path.exists(path + suffix):
+                os.unlink(path + suffix)
+        db = sqlite3.connect(path)
+        with open(os.path.join(REPO, "ledger", "consumer_schema.sql")) as f:
+            db.executescript(f.read())
+        for r in rows:
+            db.execute(
+                "INSERT INTO consumer_requests (request_id, consumer_id, "
+                "started_at, provider, model, scope, operation, status, "
+                "input_tokens, output_tokens, cached_tokens, thoughts_tokens, "
+                "total_tokens, duration_ms) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+                (r["rid"], r.get("cid", "hindsight"), r["started"],
+                 r.get("provider", "openai"), r.get("model", "glm-5.3-flash"),
+                 r.get("scope", "consolidation"), r.get("operation", "consolidation"),
+                 r.get("status", "success"), r.get("input", 0), r.get("output", 0),
+                 r.get("cached", 0), r.get("thoughts", 0), r.get("total", 0),
+                 r.get("duration_ms", 0)))
+        for cid, key, value in meta:
+            db.execute("INSERT INTO consumers_meta (consumer_id, key, value) "
+                       "VALUES (?,?,?)", (cid, key, str(value)))
+        db.commit()
+        db.close()
+
+        def _cleanup():
+            for suffix in ("", "-wal", "-shm"):
+                if os.path.exists(path + suffix):
+                    os.unlink(path + suffix)
+        self.addCleanup(_cleanup)
+
+    def test_consumers_empty_without_config(self):
+        # No config = feature off: empty shape, never an error.
+        r = self.client.get("/api/plugins/token-stats/consumers")
+        assert r.status_code == 200, (r.status_code, r.text)
+        assert r.json() == {"configured": False, "consumers": [],
+                            "usage": [], "totals": []}
+
+    def test_consumers_configured_no_db(self):
+        self._write_consumers_cfg([
+            {"id": "hindsight", "name": "Hindsight", "type": "hindsight",
+             "enabled": True, "base_url": "http://192.168.33.250:8888",
+             "bank_id": "world-knowledge", "api_key": "supersecret"}])
+        r = self.client.get("/api/plugins/token-stats/consumers")
+        assert r.status_code == 200, r.text
+        j = r.json()
+        assert j["configured"] is True
+        assert [c["id"] for c in j["consumers"]] == ["hindsight"]
+        assert j["usage"] == [] and j["totals"] == []
+        # config transport only: base_url/api_key never leave the server
+        assert "supersecret" not in r.text and "192.168.33.250" not in r.text
+
+    def test_consumers_aggregate_and_fresh_input(self):
+        import time as _time
+        now = _time.time()
+        self._write_consumers_cfg([{
+            "id": "hindsight", "type": "hindsight", "enabled": True,
+            "base_url": "http://x:8888", "bank_id": "wb"}])
+        self._seed_consumers_db([
+            # input 1000 includes 400 cached -> fresh input 600
+            {"rid": "r1", "started": now - 60, "input": 1000, "output": 100,
+             "cached": 400, "thoughts": 50, "total": 1100},
+            {"rid": "r2", "started": now - 50, "input": 500, "output": 20,
+             "cached": 0, "model": "qwen3-embedding-8b", "provider": "openai",
+             "scope": "embedding_document", "operation": "retain"},
+            {"rid": "r3", "started": now - 40, "input": 100, "output": 0,
+             "status": "error"},
+        ], meta=[("hindsight", "last_poll", now)])
+        r = self.client.get("/api/plugins/token-stats/consumers")
+        assert r.status_code == 200, r.text
+        j = r.json()
+        assert j["configured"] is True
+        assert j["consumers"][0]["last_poll"] == now
+        assert j["consumers"][0]["last_error"] is None
+        usage = {u["model"]: u for u in j["usage"]}
+        assert usage["glm-5.3-flash"]["input_tokens"] == 700  # (1000+100) - 400
+        assert usage["glm-5.3-flash"]["cache_read_tokens"] == 400
+        assert usage["glm-5.3-flash"]["output_tokens"] == 100
+        assert usage["glm-5.3-flash"]["api_calls"] == 2
+        assert usage["glm-5.3-flash"]["error_calls"] == 1
+        assert usage["qwen3-embedding-8b"]["input_tokens"] == 500
+        tot = j["totals"][0]
+        assert tot["consumer_id"] == "hindsight"
+        assert tot["api_calls"] == 3 and tot["error_calls"] == 1
+        assert tot["input_tokens"] == 1200   # 600 (r1 fresh) + 500 + 100 (error row)
+        assert tot["cache_read_tokens"] == 400
+        assert tot["output_tokens"] == 120
+
+    def test_consumers_window_since_until(self):
+        import time as _time
+        now = _time.time()
+        self._write_consumers_cfg([{
+            "id": "hindsight", "type": "hindsight", "enabled": True,
+            "base_url": "http://x:8888", "bank_id": "wb"}])
+        self._seed_consumers_db([
+            {"rid": "old", "started": now - 300, "input": 10, "output": 1},
+            {"rid": "mid", "started": now - 100, "input": 20, "output": 2},
+            {"rid": "new", "started": now - 10, "input": 30, "output": 3},
+        ])
+        r = self.client.get(
+            "/api/plugins/token-stats/consumers",
+            params={"since": now - 200, "until": now - 50}).json()
+        assert [u["api_calls"] for u in r["usage"]] == [1]
+        assert r["usage"][0]["input_tokens"] == 20
+
+    def test_consumers_error_meta_reported(self):
+        self._write_consumers_cfg([{
+            "id": "hindsight", "type": "hindsight", "enabled": True,
+            "base_url": "http://x:8888", "bank_id": "wb"}])
+        self._seed_consumers_db([], meta=[
+            ("hindsight", "last_error", "connection refused")])
+        c = self.client.get(
+            "/api/plugins/token-stats/consumers").json()["consumers"][0]
+        assert c["last_error"] == "connection refused"
+        assert c["last_poll"] is None
+
+    def test_consumers_provider_override_keeps_local(self):
+        # Config provider = billing-provider override for the price lookup;
+        # "local" rows (local reranker) keep their provider.
+        import time as _time
+        now = _time.time()
+        self._write_consumers_cfg([{
+            "id": "hindsight", "type": "hindsight", "enabled": True,
+            "base_url": "http://x:8888", "bank_id": "wb",
+            "provider": "opencode-go"}])
+        self._seed_consumers_db([
+            {"rid": "a", "started": now - 10, "input": 100, "output": 10,
+             "provider": "openai"},
+            {"rid": "b", "started": now - 10, "provider": "local",
+             "model": "cross-encoder"},
+        ])
+        j = self.client.get("/api/plugins/token-stats/consumers").json()
+        assert j["consumers"][0]["provider"] == "opencode-go"
+        by_model = {u["model"]: u for u in j["usage"]}
+        assert by_model["glm-5.3-flash"]["provider"] == "opencode-go"
+        assert by_model["cross-encoder"]["provider"] == "local"
+
 
 if __name__ == "__main__":
     unittest.main()

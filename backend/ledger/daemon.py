@@ -16,6 +16,7 @@ import sqlite3
 import sys
 import time
 
+from .consumers import poll_consumers
 from .engine import LedgerEngine
 from .poller import poll_profile
 
@@ -180,11 +181,22 @@ def run_cycle(base, connections=None):
     return results
 
 
+def parse_consumers_interval():
+    """LEDGER_CONSUMERS_INTERVAL → Sekunden (default 60, min 15)."""
+    try:
+        v = int(os.environ.get("LEDGER_CONSUMERS_INTERVAL", "60"))
+    except ValueError:
+        v = 60
+    return max(15, v)
+
+
 def main():
     env_interval = parse_env_interval()
+    consumers_interval = parse_consumers_interval()
     base = os.environ.get("LEDGER_BASE", DEFAULT_BASE)
     once = "--once" in sys.argv
     connections = {}  # {profil: (db, engine)} — über Zyklen gehalten (v0.5.0)
+    last_consumers = 0.0
 
     while True:
         # v1.2.0: Rate je Cycle frisch lesen — /poll-rate greift ohne Restart
@@ -196,6 +208,18 @@ def main():
                 print(f"[ledger] {ts} profile={profile} rows={n}", flush=True)
         except Exception as e:  # noqa: BLE001 — Daemon stirbt nicht an einem Zyklus
             print(f"[ledger] ERROR cycle failed: {e}", file=sys.stderr, flush=True)
+        # Optional consumer tracking: no-op without a consumers.json; runs
+        # on its own (slower) cadence and isolates per-consumer failures.
+        if once or (time.monotonic() - last_consumers >= consumers_interval):
+            last_consumers = time.monotonic()
+            try:
+                n_c = poll_consumers(base)
+                if n_c:
+                    ts = time.strftime("%Y-%m-%d %H:%M:%S")
+                    print(f"[ledger] {ts} consumers rows={n_c}", flush=True)
+            except Exception as e:  # noqa: BLE001 — consumers never kill the loop
+                print(f"[ledger] ERROR consumers poll failed: {e}",
+                      file=sys.stderr, flush=True)
         if once:
             break
         # v1.2.0: slice-sleep — poll_now-Trigger feuert in ~1 s; Flag

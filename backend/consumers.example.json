@@ -1,0 +1,14 @@
+{
+  "consumers": [
+    {
+      "id": "hindsight",
+      "name": "Hindsight",
+      "type": "hindsight",
+      "enabled": false,
+      "base_url": "http://127.0.0.1:8888",
+      "bank_id": "world-knowledge",
+      "api_key": "",
+      "provider": ""
+    }
+  ]
+}

@@ -409,6 +409,168 @@ async def events(session_id: str, limit: int = 50, profile: str = "default"):
         conn.close()
 
 
+# v1.5.0 (optional): consumer tracking — usage of services that run
+# models OUTSIDE Hermes (Hindsight, …). Config file <LEDGER_BASE>/
+# consumers.json (ENV TOKEN_STATS_CONSUMERS); data in <LEDGER_BASE>/
+# consumers.db — written by the ledger daemon only, read here mode=ro.
+# No config → empty consumer list (the feature is opt-in, never an error).
+def _consumers_cfg_path():
+    return (os.environ.get("TOKEN_STATS_CONSUMERS")
+            or os.path.join(LEDGER_BASE, "consumers.json"))
+
+
+def _consumers_db_path():
+    return (os.environ.get("TOKEN_STATS_CONSUMERS_DB")
+            or os.path.join(LEDGER_BASE, "consumers.db"))
+
+
+def _load_consumers_cfg():
+    """Configured consumers, SANITISED (id/name/type/enabled only —
+    never base_url or api_key: config transport, no secret exposure)."""
+    import json
+    try:
+        with open(_consumers_cfg_path(), encoding="utf-8") as fh:
+            data = json.load(fh)
+    except (FileNotFoundError, OSError, ValueError):
+        return []
+    items = data.get("consumers") if isinstance(data, dict) else None
+    if not isinstance(items, list):
+        return []
+    out = []
+    for it in items:
+        if not isinstance(it, dict):
+            continue
+        cid = str(it.get("id") or "").strip().lower()
+        if not cid:
+            continue
+        out.append({
+            "id": cid,
+            "name": str(it.get("name") or cid),
+            "type": str(it.get("type") or "").strip().lower(),
+            "enabled": it.get("enabled") is not False,
+            # optional billing-provider override: the source's own provider
+            # field is often just the wire adapter ("openai" for a
+            # OpenAI-compatible endpoint) — set the real upstream here (e.g.
+            # "opencode-go") so the client's price lookup hits the right
+            # table. Not a secret.
+            "provider": str(it.get("provider") or "").strip().lower(),
+        })
+    return out
+
+
+@router.get("/consumers")
+async def consumers(days: int = 30, since: float = 0, until: float = 0):
+    """Consumer usage of non-Hermes services (tokens only, pricing is
+    client-side — same price-free-server rule as /ledger).
+
+    Window: started_at in [since, until) (epoch seconds; 0 = open);
+    otherwise `days` rolls back from now. Aggregated per
+    (consumer, local day, model, provider). Token semantics follow the
+    pane convention: input_tokens is FRESH input (source prompt tokens
+    minus cached), cache_read_tokens the cached read, output_tokens the
+    output — in + cached + out is the total.
+    """
+    import time as _time
+    cfg = _load_consumers_cfg()
+    out = {"configured": bool(cfg), "consumers": cfg,
+           "usage": [], "totals": []}
+    if not cfg:
+        return out
+    path = _consumers_db_path()
+    if not os.path.exists(path):
+        return out
+    now = _time.time()
+    cutoff = since if since else (now - days * 86400 if days and days > 0 else 0)
+    upper = until if until else 0
+    conn = _ro(path)
+    try:
+        sql = (
+            "SELECT consumer_id, "
+            "  strftime('%Y-%m-%d', started_at, 'unixepoch', 'localtime') AS day, "
+            "  model, provider, "
+            "  COUNT(*) AS api_calls, "
+            "  SUM(CASE WHEN status = 'success' THEN 0 ELSE 1 END) AS error_calls, "
+            "  COALESCE(SUM(input_tokens), 0) AS raw_input, "
+            "  COALESCE(SUM(cached_tokens), 0) AS cache_read_tokens, "
+            "  COALESCE(SUM(output_tokens), 0) AS output_tokens, "
+            "  COALESCE(SUM(thoughts_tokens), 0) AS reasoning_tokens "
+            "FROM consumer_requests WHERE started_at >= ? "
+        )
+        params = [cutoff]
+        if upper:
+            sql += "AND started_at < ? "
+            params.append(upper)
+        sql += "GROUP BY consumer_id, day, model, provider "
+        sql += "ORDER BY day DESC, api_calls DESC"
+        rows = conn.execute(sql, tuple(params)).fetchall()
+        meta = {}
+        try:
+            for m in conn.execute(
+                    "SELECT consumer_id, key, value FROM consumers_meta"):
+                meta.setdefault(m["consumer_id"], {})[m["key"]] = m["value"]
+        except sqlite3.Error:
+            pass  # pre-1.5 DB without the meta table — not fatal
+    finally:
+        conn.close()
+    # per-consumer last poll / error (status line for the pane)
+    for c in out["consumers"]:
+        m = meta.get(c["id"], {})
+        try:
+            c["last_poll"] = float(m["last_poll"]) if m.get("last_poll") else None
+        except (TypeError, ValueError):
+            c["last_poll"] = None
+        c["last_error"] = m.get("last_error") or None
+
+    cons_provider = {c["id"]: (c.get("provider") or "") for c in out["consumers"]}
+    usage = {}   # (consumer, day, model, provider) -> summed row
+    totals = {}
+    for r in rows:
+        cached = int(r["cache_read_tokens"] or 0)
+        # source prompt tokens INCLUDE cached — the pane convention is
+        # fresh input + cache_read + output (no double counting)
+        inp = max(0, int(r["raw_input"] or 0) - cached)
+        out_tok = int(r["output_tokens"] or 0)
+        reas = int(r["reasoning_tokens"] or 0)
+        calls = int(r["api_calls"] or 0)
+        errs = int(r["error_calls"] or 0)
+        raw_prov = r["provider"] or ""
+        # optional billing-provider override from the config; never applied
+        # to "local" rows (locally-run models have no billing provider)
+        cprov = cons_provider.get(r["consumer_id"], "")
+        prov = cprov if (cprov and raw_prov != "local") else raw_prov
+        key = (r["consumer_id"], r["day"], r["model"], prov)
+        e = usage.get(key)
+        if e is None:
+            e = usage[key] = {
+                "consumer_id": r["consumer_id"], "day": r["day"],
+                "model": r["model"], "provider": prov,
+                "api_calls": 0, "error_calls": 0, "input_tokens": 0,
+                "cache_read_tokens": 0, "output_tokens": 0,
+                "reasoning_tokens": 0,
+            }
+        e["api_calls"] += calls
+        e["error_calls"] += errs
+        e["input_tokens"] += inp
+        e["cache_read_tokens"] += cached
+        e["output_tokens"] += out_tok
+        e["reasoning_tokens"] += reas
+        t = totals.setdefault(r["consumer_id"], {
+            "consumer_id": r["consumer_id"], "api_calls": 0,
+            "error_calls": 0, "input_tokens": 0, "cache_read_tokens": 0,
+            "output_tokens": 0, "reasoning_tokens": 0})
+        t["api_calls"] += calls
+        t["error_calls"] += errs
+        t["input_tokens"] += inp
+        t["cache_read_tokens"] += cached
+        t["output_tokens"] += out_tok
+        t["reasoning_tokens"] += reas
+    out["usage"] = sorted(usage.values(),
+                          key=lambda e: (e["day"], e["api_calls"]),
+                          reverse=True)
+    out["totals"] = list(totals.values())
+    return out
+
+
 @router.get("/prices")
 async def get_prices():
     """User-maintained price overrides (see the README "Custom prices").

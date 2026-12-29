@@ -43,6 +43,8 @@
 #   --hermes-home X  Hermes home directory      (default ~/.hermes; env
 #                    HERMES_HOME applies too — flag wins over env)
 #   --no-daemon      skip the ledger daemon setup (plugin backend only)
+#   --with-consumers write the optional consumer-tracking config template
+#                    (<LEDGER_BASE>/consumers.json, only if absent)
 #   --no-restart     do not restart the dashboard (you do it yourself)
 #   --yes | ASSUME_YES=1   non-interactive (default answer yes)
 #   --doctor         check the environment (paths, python prereqs,
@@ -94,10 +96,12 @@ DO_DAEMON=1
 DO_RESTART=1
 DOCTOR=0
 CLIENT_ONLY=0
+WITH_CONSUMERS=0
 HERMES_HOME_ARG=""
 while [ $# -gt 0 ]; do
   case "$1" in
     --client-only) CLIENT_ONLY=1 ;;
+    --with-consumers) WITH_CONSUMERS=1 ;;
     --no-daemon) DO_DAEMON=0 ;;
     --no-restart) DO_RESTART=0 ;;
     --yes) ASSUME_YES=1 ;;
@@ -910,6 +914,23 @@ else
     warn "ledger daemon did not come up — check: journalctl $( [ "$(id -u)" = "0" ] || echo '--user') -u token-stats-ledger -n 30"
   fi
 fi
+fi
+
+# ── 3b. Optional: consumer tracking config (--with-consumers) ────────
+# Consumer tracking (usage of non-Hermes services, e.g. Hindsight) is
+# opt-in: the daemon polls a source only when <LEDGER_BASE>/consumers.json
+# exists and the entry is enabled. Without the flag nothing is written —
+# the backend then simply reports an empty consumer list.
+if [ "$WITH_CONSUMERS" = "1" ]; then
+  LEDGER_BASE_C="${LEDGER_BASE:-$HOME/token-stats-ledger}"
+  mkdir -p "$LEDGER_BASE_C"
+  if [ -f "$LEDGER_BASE_C/consumers.json" ]; then
+    info "consumers config already exists: $LEDGER_BASE_C/consumers.json (left untouched)"
+  else
+    install -m 0600 "$HERE/consumers.example.json" "$LEDGER_BASE_C/consumers.json"
+    say "consumers config template → $LEDGER_BASE_C/consumers.json"
+    info "  edit it: set enabled=true + base_url/bank_id of your source (e.g. Hindsight), then restart the ledger daemon"
+  fi
 fi
 
 # ── 4. Restart the dashboard so the backend + web entry mount ─────────
