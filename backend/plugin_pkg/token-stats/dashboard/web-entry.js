@@ -2,7 +2,7 @@
  * Token Stats — Hermes Web-Dashboard plugin entry (companion to the
  * desktop plugin.js in AndiAtom/hermes-token-stats).
  *
- * @version v1.5.0.261229
+ * @version v1.5.0.261230
  *
  * Port of the desktop pane design to the web dashboard plugin SDK
  * (window.__HERMES_PLUGIN_SDK__ + window.__HERMES_PLUGINS__.register).
@@ -49,7 +49,7 @@
   const fetchJSON = SDK.fetchJSON
   const h = React.createElement
   const ID = 'token-stats'
-  const VERSION = 'v1.5.0.261229'
+  const VERSION = 'v1.5.0.261230'
 
   // ── Injected stylesheet (namespaced .ts-* classes) ─────────────────
   // Built on theme vars so the active dashboard theme flows through:
@@ -178,6 +178,12 @@
   // sync — same keys, same policy (Mistral list prices, never sale prices;
   // OpenRouter catalog for foreign billing_provider; unpriced stays null).
   const PRICES = {
+    // ── Mistral 5 Nano / Flash (Public Preview 17.12.2026; official list
+    //    prices verified 30.12.2026 on Mistral's model + pricing pages) ──
+    'mistral-5-nano': { input: 0.105, cached: 0.0125, output: 0.30 },
+    'mistral-5-0-nano': { input: 0.105, cached: 0.0125, output: 0.30 },
+    'mistral-5-flash': { input: 0.21, cached: 0.025, output: 0.60 },
+    'mistral-5-0-flash': { input: 0.21, cached: 0.025, output: 0.60 },
     // ── Premier frontier (docs.mistral.ai/inference/pricing, verified 2026-09-19) ──
     // ── Mistral Large 4 "le Chonk" (open-weights GA 29.10.2026: list price cut from
     //    $1.36/$0.14/$4.18 to $0.7/$0.07/$2.1 — pricing page + Unite.AI weights-release coverage;
@@ -186,8 +192,8 @@
     'mistral-large-4': { input: 0.70, cached: 0.07, output: 2.10 },        // API alias → -0
     'mistral-large-4-0-8': { input: 0.70, cached: 0.07, output: 2.10 },    // ML4 4.0.8 "Patchstral" checkpoint, billing → mistral-large-4-0-a
     'mistral-large-4-0-8-fp4': { input: 0.70, cached: 0.07, output: 2.10 }, // NVFP4 variant, API alias of -0-8
-    'mistral-large-latest': { input: 0.50, cached: 0.05, output: 1.50 },    // Mistral Large 3
-    'mistral-large-2512': { input: 0.50, cached: 0.05, output: 1.50 },
+    'mistral-large-latest': { input: 0.70, cached: 0.07, output: 2.10 },    // Large 4 API ID since 30.12.2026 docs check (previously Large 3)
+    'mistral-large-2512': { input: 0.50, cached: 0.05, output: 1.50 },      // Large 3 legacy tier (deprecated 31.10.2026)
     'mistral-medium-latest': { input: 1.50, cached: 0.15, output: 7.50 },   // Mistral Medium 3.5
     'mistral-medium-2604': { input: 1.50, cached: 0.15, output: 7.50 },
     'mistral-medium-3-5': { input: 1.50, cached: 0.15, output: 7.50 },
@@ -217,9 +223,12 @@
     'magistral-small-latest': { input: 0.50, cached: 0.05, output: 1.50 },
     // ── Third-party hosted on La Plateforme (official pricing page) ──
     'zai-glm-latest': { input: 1.40, cached: 0.14, output: 4.40 },  // Z.ai GLM 5.3/5.2 alias
+    'zai-glm-5-4': { input: 1.40, cached: 0.18, output: 4.40 },    // GLM 5.4 GA 02.12.2026, official Mistral listing verified 30.12.2026
     'zai-glm-5-3': { input: 1.40, cached: 0.14, output: 4.40 },
     'zai-glm-5-2': { input: 1.40, cached: 0.14, output: 4.40 },
     'zai-glm-5': { input: 1.40, cached: 0.14, output: 4.40 },      // API alias, same listing
+    'glm-5-latest': { input: 1.40, cached: 0.14, output: 4.40 },   // GLM 5.3 API alias, verified 30.12.2026
+    'glm-5-latest-short': { input: 1.40, cached: 0.14, output: 4.40 }, // GLM 5.3 API alias, verified 30.12.2026
     'zai-glm-5-3-flash': { input: 0.15, cached: 0.03, output: 0.50 },  // Z.ai GLM 5.3 Flash, official listing 24.10.2026
     'deepseek-v4-1-flash-1017': { input: 0.30, cached: 0.007, output: 1.20 },  // DeepSeek V4.1 Flash 1017, official listing 28.10.2026 (Public Preview, regular list price — no sale)
     'deepseek-v4-1-flash-1214': { input: 0.30, cached: 0.007, output: 1.20 },  // DeepSeek V4.1 Flash 1214 (GA refresh of 1017, 12.12.2026) — Mistral docs build still lists 1017; same list assumed, OpenCode API cost-node confirms input/output unchanged (re-verified 14.12.2026). Re-verify cached when Mistral rolls its listing to 1214.

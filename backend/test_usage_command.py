@@ -105,8 +105,8 @@ def test_priced_model_contributes_cost(usage, tmp_path):
          "in": 1_000_000, "cached": 0, "out": 0, "calls": 1},
     ])
     out = usage._handle_usage("")
-    # mistral-large-latest input is $0.50/M in the canonical table
-    assert "$0.50" in out
+    # mistral-large-latest input is $0.70/M in the canonical table
+    assert "$0.70" in out
     assert "≈" not in out
 
 
@@ -129,7 +129,7 @@ def test_mixed_pricing_sums_only_priced_rows(usage, tmp_path):
          "in": 9_000_000, "cached": 0, "out": 0, "calls": 9},
     ])
     out = usage._handle_usage("")
-    assert "$0.50" in out
+    assert "$0.70" in out
     assert "≈" in out
 
 
@@ -188,7 +188,7 @@ def test_models_breakdown_lists_each_model(usage, tmp_path):
     assert "mistral-large-latest" in out
     assert "codestral-latest" in out
     # codestral-latest input is $0.30/M -> 2M = $0.60
-    assert "$0.50" in out and "$0.60" in out
+    assert "$0.70" in out and "$0.60" in out
 
 
 def test_profile_argument_selects_other_ledger(usage, tmp_path):
@@ -268,7 +268,7 @@ def test_prices_come_from_plugin_js_not_a_copy(usage):
     prices = usage._load_prices()
     assert prices["model"], "no prices parsed out of plugin.js"
     # Spot-check values that only exist in the canonical table.
-    assert usage._price_for("mistral-large-latest") == (0.5, 0.05, 1.5)
+    assert usage._price_for("mistral-large-latest") == (0.7, 0.07, 2.1)
     assert usage._price_for("deepseek-v4-1-flash-1017") == (0.3, 0.007, 1.2)
     # The generated OpenRouter catalog is parsed too.
     assert prices["provider"].get("openrouter"), "OpenRouter table missing"
@@ -352,8 +352,8 @@ def test_prices_work_from_shipped_json_without_plugin_js(tmp_path, monkeypatch):
 
     prices = mod._load_prices()
     assert prices["model"], "shipped prices.json did not load"
-    assert mod._price_for("mistral-large-latest") == (0.5, 0.05, 1.5)
-    assert mod._price_for("mistral-large-latest", "nous") == (0.5, 0.05, 1.5)
+    assert mod._price_for("mistral-large-latest") == (0.7, 0.07, 2.1)
+    assert mod._price_for("mistral-large-latest", "nous") == (0.7, 0.07, 2.1)
 
 
 def test_shipped_prices_json_matches_plugin_js(usage):
@@ -387,8 +387,8 @@ def test_session_view_shows_this_sessions_rows(usage, tmp_path):
     ])
     out = usage._handle_usage("session", session_id="mine")
     assert "this session" in out
-    assert "$0.50" in out          # 1M × $0.50/M — the OTHER row's $4.50 absent
-    assert "$4.50" not in out
+    assert "$0.70" in out          # 1M × $0.70/M — the OTHER row's $6.30 absent
+    assert "$6.30" not in out
     assert "api calls    1" in out  # only this session's calls
     assert "mistral-large-latest" in out  # model row always shown
 
@@ -451,7 +451,7 @@ def test_session_view_core_dispatch_wiring(usage, tmp_path):
             source=None, session_key="dispatched", session_id="dispatched",
             platform="local")
     assert "this session" in out
-    assert "$1.00" in out  # 2M in × $0.50/M
+    assert "$1.40" in out  # 2M in × $0.70/M
 
 
 def test_session_composes_with_profile(usage, tmp_path):
@@ -478,7 +478,7 @@ def test_cost_line_shows_eur_mirror(usage, tmp_path):
     ])
     out = usage._handle_usage("")
     rate = usage._eur_rate()
-    assert f"$0.50 (€{0.50 * rate:.2f})" in out
+    assert f"$0.70 (€{0.70 * rate:.2f})" in out
 
 
 def test_models_breakdown_shows_eur_mirror(usage, tmp_path):
@@ -488,7 +488,7 @@ def test_models_breakdown_shows_eur_mirror(usage, tmp_path):
     ])
     out = usage._handle_usage("models")
     rate = usage._eur_rate()
-    assert f"$0.50 (€{0.50 * rate:.2f})" in out  # also in the model row
+    assert f"$0.70 (€{0.70 * rate:.2f})" in out  # also in the model row
 
 
 def test_session_view_shows_eur_mirror(usage, tmp_path):
@@ -498,7 +498,7 @@ def test_session_view_shows_eur_mirror(usage, tmp_path):
     ])
     out = usage._handle_usage("session", session_id="s")
     rate = usage._eur_rate()
-    assert f"$0.50 (€{0.50 * rate:.2f})" in out
+    assert f"$0.70 (€{0.70 * rate:.2f})" in out
 
 
 def test_eur_rate_matches_plugin_js_constant(usage):
@@ -591,8 +591,8 @@ def test_zero_usage_row_is_dash_not_zero_dollar(usage, tmp_path):
 def test_models_cost_sorts_by_cost_not_tokens(usage, tmp_path):
     """`models cost`: the expensive low-volume model must rank ABOVE the
     cheap high-volume one — the default token sort would invert them."""
-    # codestral: $0.30/M in — 2M tokens = $0.60 → the expensive one here
-    # mistral-large: $0.50/M in — 1M tokens = $0.50 → cheaper despite fewer
+    # mistral-large: $0.70/M in — 1M tokens = $0.70 → expensive low-volume
+    # codestral: $0.30/M in — 2M tokens = $0.60 → cheaper high-volume
     _make_ledger(str(tmp_path), [
         {"sid": "s1", "model": "mistral-large-latest",
          "in": 1_000_000, "cached": 0, "out": 0, "calls": 1},
@@ -603,7 +603,7 @@ def test_models_cost_sorts_by_cost_not_tokens(usage, tmp_path):
     assert "— unpriced models excluded" not in out
     pos_codestral = out.index("codestral-latest")
     pos_mistral = out.index("mistral-large-latest")
-    assert pos_codestral < pos_mistral, "cost sort must rank $0.60 above $0.50"
+    assert pos_mistral < pos_codestral, "cost sort must rank $0.70 above $0.60"
 
 
 def test_models_cost_params_compose(usage, tmp_path):
@@ -692,7 +692,7 @@ def test_token_stats_tool_session_view(usage, tmp_path):
     ])
     out = usage._handle_token_stats_tool({"session": True}, session_id="s1")
     assert out == usage._handle_usage("session", session_id="s1")
-    assert "$0.50" in out            # s1: 1M in at $0.50/M
+    assert "$0.70" in out            # s1: 1M in at $0.70/M
     assert "api calls    1" in out   # s1's call count, not s2's 9
     assert "$2.70" not in out        # s2: 9M codestral at $0.30/M
     assert "no session context" in usage._handle_token_stats_tool(
@@ -770,7 +770,7 @@ def test_yesterday_window_only_counts_yesterday(usage, tmp_path):
     out = usage._handle_usage("yesterday")
     assert "Token Stats — yesterday" in out
     assert "sessions     1" in out
-    assert "$0.50" in out
+    assert "$0.70" in out
     with_models = usage._handle_usage("yesterday models")
     assert "mistral-large-latest" in with_models
     assert "codestral-latest" not in with_models
@@ -899,7 +899,7 @@ def test_session_lookup_by_id_prefix_and_title(usage, tmp_path, monkeypatch):
     by_id = usage._handle_token_stats_tool(
         {"session_id": "local-4182ef42d4782b3049"})
     assert "Top 10 News von heute #15" in by_id
-    assert "$0.50" in by_id
+    assert "$0.70" in by_id
     assert "local-4182ef…" in by_id
 
     prefix = usage._handle_token_stats_tool({"session_id": "local-4182ef"})
@@ -930,7 +930,7 @@ def test_session_lookup_by_id_prefix_and_title(usage, tmp_path, monkeypatch):
 
     # Ledger-only session (state.db row gone) still resolves by id.
     only = usage._handle_token_stats_tool({"session_id": "ledger-only"})
-    assert "$1.50" in only
+    assert "$2.10" in only
     assert "Token Stats — session (" in only or "Token Stats — session " in only
 
     assert "no session id" in usage._handle_token_stats_tool(
@@ -957,7 +957,7 @@ def test_usage_command_session_lookup(usage, tmp_path, monkeypatch):
     _seed_session_lookup(usage, tmp_path, monkeypatch)
     by_id = usage._handle_usage("session local-4182ef42d4782b3049")
     assert "Top 10 News von heute #15" in by_id
-    assert "$0.50" in by_id
+    assert "$0.70" in by_id
     # Quoted title works; exact/short name also resolves via id-then-title.
     quoted = usage._handle_usage('session "Top 10 News von heute #15"')
     assert quoted == by_id

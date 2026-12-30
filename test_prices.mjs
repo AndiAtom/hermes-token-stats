@@ -98,6 +98,36 @@ test('unknown provider falls back to model-only', () => {
   assert.equal(c, 0.15)
 })
 
+test('Mistral 5 Nano and Flash API IDs use the official 2026-12-17 list prices', () => {
+  const nano = { input: 0.105, cached: 0.0125, output: 0.30 }
+  const flash = { input: 0.21, cached: 0.025, output: 0.60 }
+  for (const id of ['mistral-5-nano', 'mistral-5-0-nano']) {
+    assert.deepEqual(PRICES[id], nano, id)
+  }
+  for (const id of ['mistral-5-flash', 'mistral-5-0-flash']) {
+    assert.deepEqual(PRICES[id], flash, id)
+  }
+  // Live Vibe-proxy row observed 30.12.2026: custom provider falls through
+  // to the model-only table and must no longer render as unpriced ('—').
+  const c = estimateCost({ model: 'mistral-5-0-flash', billing_provider: 'custom', input: 1_000_000, cache_read: 1_000_000, output: 500_000 })
+  assert.ok(Math.abs(c - 0.535) < 1e-9, `got ${c}, expected 0.535`)
+})
+
+test('GLM 5.4 and GLM 5.3 latest aliases use Mistral list prices', () => {
+  assert.deepEqual(PRICES['zai-glm-5-4'], { input: 1.40, cached: 0.18, output: 4.40 })
+  for (const id of ['glm-5-latest', 'glm-5-latest-short']) {
+    assert.deepEqual(PRICES[id], { input: 1.40, cached: 0.14, output: 4.40 }, id)
+  }
+  assert.equal(Object.keys(PRICES).length, 58)
+})
+
+test('mistral-large-latest follows Large 4 while 2512 keeps the Large 3 legacy price', () => {
+  assert.deepEqual(PRICES['mistral-large-latest'], { input: 0.70, cached: 0.07, output: 2.10 })
+  assert.deepEqual(PRICES['mistral-large-2512'], { input: 0.50, cached: 0.05, output: 1.50 })
+  const c = estimateCost({ model: 'mistral-large-latest', billing_provider: 'custom', input: 1_000_000, cache_read: 0, output: 0 })
+  assert.equal(c, 0.70)
+})
+
 // ── OpenCode Console / Go catalog (v1.1.4) ──────────────────────────
 
 test('opencode-go provider prices GLM 5.3 at the Console listing', () => {

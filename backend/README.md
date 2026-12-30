@@ -383,4 +383,4 @@ the output.
 
 ## License
 
-[MIT](LICENSE) — © 2026 AndiAtom
+[MIT](../LICENSE) — © 2026 AndiAtom
